@@ -1,0 +1,1925 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0b0d12">
+<title>رسمة ← DXF | تحويل الصور والرسومات إلى أوتوكاد</title>
+<meta name="description" content="حوّل صورة أو رسمة إلى ملف DXF يفتح في أوتوكاد، داخل المتصفح بدون رفع الصور لأي سيرفر.">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root {
+  --bg: #0b0d12;
+  --panel: #141821;
+  --panel2: #1b202b;
+  --line: #262d3a;
+  --txt: #e8ecf3;
+  --dim: #93a0b4;
+  --accent: #3ddc97;
+  --accent2: #2bb37b;
+  --warn: #f0b429;
+  --danger: #e05c5c;
+  --radius: 14px;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body {
+  margin: 0; padding: 0; height: 100%;
+  background: var(--bg); color: var(--txt);
+  font-family: "Segoe UI", Tahoma, "Noto Kufi Arabic", system-ui, sans-serif;
+  direction: rtl; overscroll-behavior: none;
+}
+body { display: flex; flex-direction: column; height: 100dvh; overflow: hidden; }
+
+/* ---------------- header ---------------- */
+header {
+  display: flex; align-items: center; gap: 8px;
+  padding: 10px 12px; background: var(--panel);
+  border-bottom: 1px solid var(--line); flex: 0 0 auto;
+}
+.brand { display: flex; align-items: baseline; gap: 8px; font-weight: 700; font-size: 17px; }
+.brand span.mark { color: var(--accent); font-size: 13px; font-weight: 600;
+  background: rgba(61,220,151,.12); padding: 2px 7px; border-radius: 7px; }
+.brand small { color: var(--dim); font-weight: 400; font-size: 11px; }
+.hdr-spacer { flex: 1; }
+button {
+  font-family: inherit; font-size: 14px; color: var(--txt);
+  background: var(--panel2); border: 1px solid var(--line);
+  border-radius: 10px; padding: 9px 13px; min-height: 40px;
+  cursor: pointer; transition: .15s;
+}
+button:hover { border-color: #3a4457; }
+button:active { transform: scale(.98); }
+button.primary { background: var(--accent); color: #052015; border-color: var(--accent); font-weight: 700; }
+button.primary:disabled { opacity: .45; }
+button.ghost { background: transparent; }
+button.icon { padding: 8px 11px; font-size: 16px; min-width: 40px; }
+button.tiny { padding: 6px 9px; min-height: 32px; font-size: 12px; }
+
+/* ---------------- upload screen ---------------- */
+#screenUpload {
+  flex: 1; display: flex; flex-direction: column; gap: 14px;
+  padding: 16px; overflow: auto;
+}
+.drop {
+  flex: 1; min-height: 240px; display: flex; align-items: center; justify-content: center;
+  border: 2px dashed #334054; border-radius: 20px; background: radial-gradient(circle at 50% 0%, #141b26, #0d1117);
+  cursor: pointer; transition: .18s; text-align: center; padding: 18px;
+}
+.drop.over { border-color: var(--accent); background: #10211a; }
+.drop-inner { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.drop h2 { margin: 4px 0 0; font-size: 20px; }
+.drop p { margin: 0; color: var(--dim); font-size: 13px; }
+.drop .row { display: flex; gap: 10px; margin-top: 8px; flex-wrap: wrap; justify-content: center; }
+.tips {
+  background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 12px 14px; font-size: 13px; color: var(--dim); line-height: 1.9;
+}
+.tips b { color: var(--txt); }
+
+/* ---------------- editor ---------------- */
+#screenEdit { flex: 1; display: none; flex-direction: column; min-height: 0; }
+#screenEdit.on { display: flex; }
+#stage { position: relative; flex: 1 1 auto; min-height: 120px; background: #07090d; overflow: hidden; touch-action: none; }
+#view { display: block; width: 100%; height: 100%; }
+#busy {
+  position: absolute; inset: 0; display: none; align-items: center; justify-content: center;
+  background: rgba(7,9,13,.62); color: var(--accent); font-size: 14px; font-weight: 600; z-index: 6;
+}
+#busy.on { display: flex; }
+#hint {
+  position: absolute; top: 8px; left: 50%; transform: translateX(-50%);
+  background: rgba(20,24,33,.94); border: 1px solid var(--accent);
+  color: var(--txt); padding: 8px 14px; border-radius: 11px; font-size: 13px;
+  display: none; z-index: 5; max-width: 92%; text-align: center; line-height: 1.6;
+}
+#hint.on { display: block; }
+.floatbar {
+  position: absolute; bottom: 10px; left: 10px; display: flex; gap: 6px; z-index: 4;
+}
+.floatbar button { background: rgba(20,24,33,.92); backdrop-filter: blur(6px); }
+
+#panel {
+  flex: 0 0 auto; max-height: 40vh; overflow: auto; background: var(--panel);
+  border-top: 1px solid var(--line); padding: 4px 12px 10px;
+}
+details { border-bottom: 1px solid var(--line); padding: 2px 0; }
+details:last-child { border-bottom: 0; }
+summary {
+  list-style: none; cursor: pointer; padding: 11px 2px; font-weight: 600; font-size: 14px;
+  display: flex; align-items: center; gap: 8px;
+}
+summary::-webkit-details-marker { display: none; }
+summary::before { content: "▸"; color: var(--dim); transition: .15s; }
+details[open] summary::before { transform: rotate(90deg); color: var(--accent); }
+summary .badge { margin-inline-start: auto; font-size: 11px; color: var(--dim); font-weight: 400; }
+.field { padding: 6px 0 10px; }
+.field label { display: flex; justify-content: space-between; font-size: 13px; color: var(--dim); margin-bottom: 6px; }
+.field label b { color: var(--txt); font-weight: 600; }
+input[type=range] {
+  -webkit-appearance: none; width: 100%; height: 30px; background: transparent;
+}
+input[type=range]::-webkit-slider-runnable-track { height: 6px; background: #2a3342; border-radius: 4px; }
+input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 22px; height: 22px; border-radius: 50%;
+  background: var(--accent); margin-top: -8px; border: 2px solid #0b0d12;
+}
+input[type=number], input[type=text] {
+  width: 100%; background: var(--panel2); border: 1px solid var(--line);
+  color: var(--txt); border-radius: 9px; padding: 9px 10px; font-size: 15px; font-family: inherit;
+}
+.seg { display: flex; gap: 6px; flex-wrap: wrap; }
+.seg button { flex: 1 1 auto; min-width: 74px; font-size: 13px; }
+.seg button.on { background: rgba(61,220,151,.16); border-color: var(--accent); color: var(--accent); font-weight: 700; }
+.row2 { display: flex; gap: 8px; }
+.row2 > * { flex: 1; }
+.check { display: flex; align-items: center; gap: 10px; padding: 9px 0; font-size: 14px; }
+.check input { width: 22px; height: 22px; accent-color: var(--accent); }
+.note { font-size: 12px; color: var(--dim); line-height: 1.7; margin: 4px 0 0; }
+.note.warn { color: var(--warn); }
+.note.err { color: var(--danger); }
+.sizebox { display: flex; align-items: center; gap: 8px; }
+.sizebox input { text-align: center; }
+.sizebox span { color: var(--dim); font-size: 13px; }
+
+/* ---------------- action bar ---------------- */
+#actionbar {
+  flex: 0 0 auto; background: var(--panel); border-top: 1px solid var(--line);
+  padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+}
+#stats { font-size: 12px; color: var(--dim); line-height: 1.7; }
+#stats b { color: var(--txt); }
+#stats .sz { color: var(--accent); font-weight: 700; }
+.ab-actions { margin-inline-start: auto; display: flex; gap: 8px; }
+
+/* ---------------- modal ---------------- */
+#modal {
+  position: fixed; inset: 0; background: rgba(0,0,0,.65); display: none;
+  align-items: center; justify-content: center; padding: 18px; z-index: 20;
+}
+#modal.on { display: flex; }
+#modal .card {
+  background: var(--panel); border: 1px solid var(--line); border-radius: 18px;
+  padding: 18px; max-width: 460px; width: 100%; max-height: 80vh; overflow: auto;
+}
+#modal h3 { margin: 0 0 10px; font-size: 17px; }
+#modal p, #modal li { font-size: 13px; color: var(--dim); line-height: 1.9; }
+#modal ul { padding-inline-start: 18px; margin: 6px 0; }
+#modal .close { margin-top: 12px; width: 100%; }
+
+@media (min-width: 860px) {
+  #panel { max-height: 40vh; }
+  #screenUpload { max-width: 780px; margin: 0 auto; width: 100%; }
+}
+
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">رسمة <span class="mark">← DXF</span> <small>v1.0</small></div>
+  <div class="hdr-spacer"></div>
+  <button class="icon ghost" id="btnHelp" title="مساعدة">؟</button>
+  <button class="ghost" id="btnNew" style="display:none">صورة جديدة</button>
+</header>
+
+<!-- ============ شاشة الرفع ============ -->
+<section id="screenUpload">
+  <div class="drop" id="drop">
+    <input type="file" id="fileInput" accept="image/png,image/jpeg,image/webp,image/bmp,image/*,application/pdf,.pdf" hidden>
+    <input type="file" id="camInput" accept="image/*" capture="environment" hidden>
+    <div class="drop-inner">
+      <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#3ddc97" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 16.5V6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+        <circle cx="8.5" cy="9" r="1.6"/><path d="M21 15l-4.5-4.5L7 20"/>
+      </svg>
+      <h2>ارفع صورة أو رسمة</h2>
+      <p>PNG · JPG · WebP · BMP · PDF (أول صفحة) — الصورة تتحول على جهازك ومش بتترفع لأي سيرفر</p>
+      <div class="row">
+        <button class="primary" id="btnPick" type="button">اختار صورة</button>
+        <button id="btnCam" type="button">📷 صوّر بالكاميرا</button>
+      </div>
+    </div>
+  </div>
+  <div class="tips">
+    <b>إزاي تطلع أحسن نتيجة:</b><br>
+    • صوّر الورقة على سطح مستوي وإضاءة متساوية، وخلّي الورقة كلها داخل الصورة.<br>
+    • لو الورقة مايلة استخدم <b>تصحيح المنظور</b> بعد الرفع (تدوس على ٤ زوايا الورقة).<br>
+    • للرسومات الهندسية بالقلم: اختار <b>خط المنتصف</b> يطلعلك خط واحد لكل خط، مش خطين.<br>
+    • بعد التحويل ادخل <b>مقاس الرسمة بالمليمتر</b> (أو قيس بنقطتين) عشان الملف يطلع بمقاسه الحقيقي.
+  </div>
+</section>
+
+<!-- ============ شاشة المحرر ============ -->
+<section id="screenEdit">
+  <div id="stage">
+    <canvas id="view"></canvas>
+    <div id="hint"></div>
+    <div id="busy">جارٍ التحويل…</div>
+    <div class="floatbar">
+      <button class="icon" id="btnZoomOut" title="تصغير">−</button>
+      <button class="icon" id="btnFit" title="ملء الشاشة">⤢</button>
+      <button class="icon" id="btnZoomIn" title="تكبير">+</button>
+    </div>
+  </div>
+
+  <div id="panel">
+    <!-- التحويل -->
+    <details>
+      <summary>طريقة التحويل</summary>
+      <div class="field">
+        <div class="seg" id="segMode">
+          <button data-v="outline" class="on">حدود الشكل</button>
+          <button data-v="centerline">خط المنتصف</button>
+        </div>
+        <p class="note" id="modeNote">حدود الشكل: يرسم حدود كل شكل مغلقة — مناسب للشعارات والأشكال الملوّنة والرسومات المليانة.</p>
+      </div>
+    </details>
+
+    <!-- المقاس -->
+    <details open>
+      <summary>المقاس الحقيقي <span class="badge" id="scaleBadge">—</span></summary>
+      <div class="field">
+        <div class="seg" id="segScale">
+          <button data-v="size" class="on">مقاس كامل</button>
+          <button data-v="points">نقطتين</button>
+          <button data-v="px">مم/بكسل</button>
+        </div>
+      </div>
+      <div id="boxSize">
+        <div class="field">
+          <label><span>عرض الرسمة (مم)</span></label>
+          <div class="sizebox">
+            <input type="number" id="inW" inputmode="decimal" placeholder="مثال: 180">
+            <span>×</span>
+            <input type="number" id="inH" inputmode="decimal" placeholder="مثال: 105">
+            <span>مم</span>
+          </div>
+          <p class="note" id="aspectNote" style="display:none"></p>
+          <div class="seg" id="segFit" style="margin-top:6px">
+            <button data-v="stretch">مطّها للنسبة</button>
+            <button data-v="uniform" class="on">حافظ على نسبة الصورة</button>
+          </div>
+        </div>
+      </div>
+      <div id="boxPoints" style="display:none">
+        <div class="field">
+          <button id="btnCalib" style="width:100%">📐 دوس على نقطتين وادخل الطول</button>
+          <div class="row2" style="margin-top:8px">
+            <input type="number" id="inReal" inputmode="decimal" placeholder="الطول الحقيقي (مم)">
+            <button id="btnApplyReal" class="tiny">تطبيق</button>
+          </div>
+          <p class="note" id="calibNote">دوس على بداية ونهاية خط تعرف طوله الحقيقي.</p>
+        </div>
+      </div>
+      <div id="boxPx" style="display:none">
+        <div class="field">
+          <label><span>المقياس (مم لكل بكسل)</span><b id="mmPxVal">0.2</b></label>
+          <input type="range" id="inMmPx" min="0.01" max="2" step="0.01" value="0.2">
+        </div>
+      </div>
+    </details>
+
+    <!-- المعالجة -->
+    <details>
+      <summary>المعالجة والعتبة</summary>
+      <div class="field">
+        <div class="seg" id="segThresh">
+          <button data-v="adaptive" class="on">تكيّفي (للصور)</button>
+          <button data-v="global">ثابت (للرسومات النظيفة)</button>
+        </div>
+      </div>
+      <div id="boxAdaptive">
+        <div class="field">
+          <label><span>حساسية الخطوط</span><b id="kVal">0.18</b></label>
+          <input type="range" id="inK" min="0.02" max="0.5" step="0.01" value="0.18">
+        </div>
+        <div class="field">
+          <label><span>حجم نافذة التكيّف (بكسل)</span><b id="winVal">31</b></label>
+          <input type="range" id="inWin" min="9" max="81" step="2" value="31">
+        </div>
+      </div>
+      <div id="boxGlobal" style="display:none">
+        <div class="field">
+          <label><span>حد اللون (Threshold)</span><b id="thVal">128</b></label>
+          <input type="range" id="inTh" min="20" max="240" step="1" value="128">
+        </div>
+      </div>
+      <label class="check"><input type="checkbox" id="inInvert"> اعكس الألوان (خلفية غامقة وخطوط فاتحة)</label>
+      <label class="check"><input type="checkbox" id="inDenoise" checked> إزالة الضوضاء والنقط</label>
+      <label class="check"><input type="checkbox" id="inColorLayers"> طبقات منفصلة حسب اللون</label>
+      <div class="field" id="boxColorK" style="display:none">
+        <label><span>عدد الألوان/الطبقات</span><b id="colorKVal">4</b></label>
+        <input type="range" id="inColorK" min="2" max="6" step="1" value="4">
+      </div>
+    </details>
+
+    <!-- الخطوط -->
+    <details>
+      <summary>الخطوط</summary>
+      <div class="field">
+        <label><span>تبسيط الخط (بكسل)</span><b id="simpVal">1.2</b></label>
+        <input type="range" id="inSimp" min="0" max="6" step="0.1" value="1.2">
+      </div>
+      <div class="field">
+        <label><span>تنعيم (0 = بدون)</span><b id="smoothVal">1</b></label>
+        <input type="range" id="inSmooth" min="0" max="2" step="1" value="1">
+      </div>
+      <div class="field">
+        <label><span>إزالة الأشكال الأصغر من (بكسل²)</span><b id="areaVal">40</b></label>
+        <input type="range" id="inArea" min="0" max="500" step="10" value="40">
+      </div>
+      <div class="field">
+        <label><span>دقة المعالجة (أقصى بعد)</span><b id="dimVal">1600</b></label>
+        <input type="range" id="inDim" min="600" max="2400" step="200" value="1600">
+      </div>
+    </details>
+
+    <!-- تصحيح الصورة -->
+    <details>
+      <summary>تصحيح الصورة</summary>
+      <div class="field">
+        <button id="btnCorners" style="width:100%">⬛ تحديد زوايا الورقة (تصحيح المنظور)</button>
+        <p class="note" id="cornerNote">مناسب لصور الموبايل المايلة: دوس على ٤ زوايا الورقة بالترتيب.</p>
+      </div>
+      <div class="field">
+        <div class="seg">
+          <button id="btnRotL">↻ ٩٠°</button>
+          <button id="btnRotR">↺ ٩٠°</button>
+          <button id="btnDeskew">تصحيح الميل تلقائيًا</button>
+        </div>
+        <p class="note" id="skewNote"></p>
+      </div>
+      <div class="field">
+        <div class="seg">
+          <button id="btnCrop">✂ قصّ الحواف (٣٪)</button>
+          <button id="btnResetImg">↺ استرجاع الأصل</button>
+        </div>
+        <p class="note">القصّ بيشيل حرف الورقة من الرسمة لو ظهر كخط زيادة.</p>
+      </div>
+    </details>
+  </div>
+
+  <div id="actionbar">
+    <div id="stats">—</div>
+    <div class="ab-actions">
+      <button id="btnSvg">SVG</button>
+      <button class="primary" id="btnDxf">⤓ تنزيل DXF</button>
+    </div>
+  </div>
+</section>
+
+<div id="modal"><div class="card" id="modalCard"></div></div>
+
+<script>
+/* ==========================================================================
+   محرّك التحويل: صورة/رسمة  ->  خطوط متجهة (polylines)  ->  DXF R12
+   يعمل بالكامل داخل المتصفح، بدون أي مكتبات خارجية.
+   ========================================================================== */
+(function (root) {
+  'use strict';
+
+  /* ------------------------------------------------------------------ */
+  /* أدوات عامة                                                          */
+  /* ------------------------------------------------------------------ */
+  function grayFromRGBA(data, w, h, invert) {
+    const g = new Uint8ClampedArray(w * h);
+    for (let i = 0, p = 0; i < g.length; i++, p += 4) {
+      // إضاءة مُدركة (Rec. 601)
+      let v = (data[p] * 0.299 + data[p + 1] * 0.587 + data[p + 2] * 0.114) | 0;
+      if (invert) v = 255 - v;
+      g[i] = v;
+    }
+    return g;
+  }
+
+  function blurBox(src, w, h, r) {
+    if (r <= 0) return src;
+    const tmp = new Uint8ClampedArray(w * h);
+    const out = new Uint8ClampedArray(w * h);
+    // أفقي
+    for (let y = 0; y < h; y++) {
+      const row = y * w;
+      let sum = 0;
+      for (let x = -r; x <= r; x++) sum += src[row + Math.min(w - 1, Math.max(0, x))];
+      for (let x = 0; x < w; x++) {
+        tmp[row + x] = sum / (2 * r + 1);
+        const add = Math.min(w - 1, x + r + 1), sub = Math.max(0, x - r);
+        sum += src[row + add] - src[row + sub];
+      }
+    }
+    // رأسي
+    for (let x = 0; x < w; x++) {
+      let sum = 0;
+      for (let y = -r; y <= r; y++) sum += tmp[Math.min(h - 1, Math.max(0, y)) * w + x];
+      for (let y = 0; y < h; y++) {
+        out[y * w + x] = sum / (2 * r + 1);
+        const add = Math.min(h - 1, y + r + 1) * w + x, sub = Math.max(0, y - r) * w + x;
+        sum += tmp[add] - tmp[sub];
+      }
+    }
+    return out;
+  }
+
+  function median3(src, w, h) {
+    const out = new Uint8ClampedArray(w * h);
+    const win = new Uint8Array(9);
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        let n = 0;
+        for (let dy = -1; dy <= 1; dy++) {
+          const yy = Math.min(h - 1, Math.max(0, y + dy)) * w;
+          for (let dx = -1; dx <= 1; dx++) {
+            win[n++] = src[yy + Math.min(w - 1, Math.max(0, x + dx))];
+          }
+        }
+        // ترتيب انتقائي بسيط (9 عناصر)
+        for (let i = 1; i < 9; i++) {
+          const v = win[i];
+          let j = i - 1;
+          while (j >= 0 && win[j] > v) { win[j + 1] = win[j]; j--; }
+          win[j + 1] = v;
+        }
+        out[y * w + x] = win[4];
+      }
+    }
+    return out;
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* العتبة: عامة أو تكيّفية (Sauvola / mean-C) — للخطوط الباهتة والظل  */
+  /* ------------------------------------------------------------------ */
+  function integralImages(gray, w, h) {
+    const W = w + 1;
+    const I = new Float64Array(W * (h + 1));
+    const I2 = new Float64Array(W * (h + 1));
+    for (let y = 0; y < h; y++) {
+      let rs = 0, rs2 = 0;
+      for (let x = 0; x < w; x++) {
+        const v = gray[y * w + x];
+        rs += v; rs2 += v * v;
+        I[(y + 1) * W + (x + 1)] = I[y * W + (x + 1)] + rs;
+        I2[(y + 1) * W + (x + 1)] = I2[y * W + (x + 1)] + rs2;
+      }
+    }
+    return { I, I2, W };
+  }
+
+  /**
+   * mask = 1 حيث الحبر (البكسل أغمق من محيطه)
+   * opts: {mode:'adaptive'|'global', window, k, C, threshold, invert}
+   */
+  function binarize(gray, w, h, opts) {
+    const o = Object.assign(
+      { mode: 'adaptive', window: 25, k: 0.22, C: 8, threshold: 128 }, opts || {}
+    );
+    const mask = new Uint8Array(w * h);
+    if (o.mode === 'global') {
+      const t = o.threshold;
+      for (let i = 0; i < mask.length; i++) mask[i] = gray[i] < t ? 1 : 0;
+      return mask;
+    }
+    const { I, I2, W } = integralImages(gray, w, h);
+    const r = Math.max(3, Math.round((o.window || 25) / 2));
+    for (let y = 0; y < h; y++) {
+      const y0 = Math.max(0, y - r), y1 = Math.min(h - 1, y + r);
+      for (let x = 0; x < w; x++) {
+        const x0 = Math.max(0, x - r), x1 = Math.min(w - 1, x + r);
+        const area = (x1 - x0 + 1) * (y1 - y0 + 1);
+        const s = I[(y1 + 1) * W + (x1 + 1)] - I[y0 * W + (x1 + 1)] - I[(y1 + 1) * W + x0] + I[y0 * W + x0];
+        const s2 = I2[(y1 + 1) * W + (x1 + 1)] - I2[y0 * W + (x1 + 1)] - I2[(y1 + 1) * W + x0] + I2[y0 * W + x0];
+        const mean = s / area;
+        const varr = Math.max(0, s2 / area - mean * mean);
+        const std = Math.sqrt(varr);
+        let t;
+        if (o.mode === 'sauvola') {
+          t = mean * (1 - o.k * (1 - std / 128));
+        } else { // mean-c
+          t = mean - o.C;
+        }
+        mask[y * w + x] = gray[y * w + x] < t ? 1 : 0;
+      }
+    }
+    return mask;
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* مورفولوجيا: إزالة النقط (فتح/غلق)                                   */
+  /* ------------------------------------------------------------------ */
+  function erode(mask, w, h) {
+    const out = new Uint8Array(w * h);
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const i = y * w + x;
+        if (!mask[i]) continue;
+        let ok = 1;
+        for (let dy = -1; dy <= 1 && ok; dy++) {
+          const yy = y + dy;
+          if (yy < 0 || yy >= h) { ok = 0; break; }
+          for (let dx = -1; dx <= 1; dx++) {
+            const xx = x + dx;
+            if (xx < 0 || xx >= w || !mask[yy * w + xx]) { ok = 0; break; }
+          }
+        }
+        out[i] = ok;
+      }
+    }
+    return out;
+  }
+
+  function dilate(mask, w, h) {
+    const out = new Uint8Array(w * h);
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        if (!mask[y * w + x]) continue;
+        for (let dy = -1; dy <= 1; dy++) {
+          const yy = y + dy;
+          if (yy < 0 || yy >= h) continue;
+          for (let dx = -1; dx <= 1; dx++) {
+            const xx = x + dx;
+            if (xx < 0 || xx >= w) continue;
+            out[yy * w + xx] = 1;
+          }
+        }
+      }
+    }
+    return out;
+  }
+
+  /** إزالة الوحدات المتصلة الأصغر من minArea بكسل */
+  function removeSpecks(mask, w, h, minArea) {
+    if (minArea <= 1) return mask;
+    const seen = new Uint8Array(w * h);
+    const out = mask.slice();
+    const stack = new Int32Array(w * h);
+    for (let start = 0; start < mask.length; start++) {
+      if (!mask[start] || seen[start]) continue;
+      let sp = 0, n = 0;
+      stack[sp++] = start; seen[start] = 1;
+      const comp = [];
+      while (sp > 0) {
+        const i = stack[--sp];
+        comp.push(i); n++;
+        const x = i % w, y = (i / w) | 0;
+        for (let dy = -1; dy <= 1; dy++) {
+          const yy = y + dy; if (yy < 0 || yy >= h) continue;
+          for (let dx = -1; dx <= 1; dx++) {
+            const xx = x + dx; if (xx < 0 || xx >= w) continue;
+            const j = yy * w + xx;
+            if (mask[j] && !seen[j]) { seen[j] = 1; stack[sp++] = j; }
+          }
+        }
+      }
+      if (n < minArea) for (let k = 0; k < comp.length; k++) out[comp[k]] = 0;
+    }
+    return out;
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* استخراج الحدود (marching squares) — ينتج مضلعات مغلقة              */
+  /* ------------------------------------------------------------------ */
+  function traceOutline(mask, w, h, minArea) {
+    // كل خلية بكسل: نولّد قطع الحدود بين الداخل والخارج
+    const segs = []; // [x1,y1,x2,y2] بإحداثيات رؤوس البكسل (0..w, 0..h)
+    const at = (x, y) => (x < 0 || y < 0 || x >= w || y >= h) ? 0 : mask[y * w + x];
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        if (!mask[y * w + x]) continue;
+        if (!at(x, y - 1)) segs.push([x, y, x + 1, y]);          // أعلى
+        if (!at(x + 1, y)) segs.push([x + 1, y, x + 1, y + 1]);  // يمين
+        if (!at(x, y + 1)) segs.push([x + 1, y + 1, x, y + 1]);  // أسفل
+        if (!at(x - 1, y)) segs.push([x, y + 1, x, y]);          // يسار
+      }
+    }
+    // ربط القطع في حلقات
+    const key = (x, y) => y * (w + 2) + x;
+    const map = new Map();
+    for (let i = 0; i < segs.length; i++) {
+      const s = segs[i];
+      const k = key(s[0], s[1]);
+      let arr = map.get(k);
+      if (!arr) { arr = []; map.set(k, arr); }
+      arr.push(i);
+    }
+    const used = new Uint8Array(segs.length);
+    const loops = [];
+    for (let i = 0; i < segs.length; i++) {
+      if (used[i]) continue;
+      const loop = [];
+      let cur = i;
+      const sx = segs[i][0], sy = segs[i][1];
+      let guard = 0;
+      while (cur != null && guard++ < segs.length * 4) {
+        used[cur] = 1;
+        const s = segs[cur];
+        loop.push([s[0], s[1]]);
+        const ex = s[2], ey = s[3];
+        if (ex === sx && ey === sy) break; // أُغلقت الحلقة
+        let next = null;
+        const cand = map.get(key(ex, ey));
+        if (cand) for (const c of cand) if (!used[c]) { next = c; break; }
+        cur = next;
+      }
+      if (loop.length > 3) loops.push(loop);
+    }
+    // فلترة بالمساحة
+    const res = [];
+    for (const loop of loops) {
+      const a = Math.abs(polyArea(loop));
+      if (a >= minArea) res.push(loop);
+    }
+    return res;
+  }
+
+  function polyArea(pts) {
+    let a = 0;
+    for (let i = 0, n = pts.length; i < n; i++) {
+      const p = pts[i], q = pts[(i + 1) % n];
+      a += p[0] * q[1] - q[0] * p[1];
+    }
+    return a / 2;
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* تبسيط الخطوط (Douglas-Peucker) + تنعيم                            */
+  /* ------------------------------------------------------------------ */
+  function rdp(pts, eps) {
+    if (pts.length < 3 || eps <= 0) return pts;
+    const keep = new Uint8Array(pts.length);
+    keep[0] = keep[pts.length - 1] = 1;
+    const stack = [[0, pts.length - 1]];
+    while (stack.length) {
+      const [a, b] = stack.pop();
+      let maxD = -1, idx = -1;
+      const ax = pts[a][0], ay = pts[a][1], bx = pts[b][0], by = pts[b][1];
+      const dx = bx - ax, dy = by - ay;
+      const len = Math.hypot(dx, dy) || 1e-9;
+      for (let i = a + 1; i < b; i++) {
+        const d = Math.abs((pts[i][0] - ax) * dy - (pts[i][1] - ay) * dx) / len;
+        if (d > maxD) { maxD = d; idx = i; }
+      }
+      if (maxD > eps && idx > 0) { keep[idx] = 1; stack.push([a, idx], [idx, b]); }
+    }
+    const out = [];
+    for (let i = 0; i < pts.length; i++) if (keep[i]) out.push(pts[i]);
+    return out;
+  }
+
+  function chaikin(pts, closed, iterations) {
+    let p = pts;
+    for (let it = 0; it < iterations; it++) {
+      const out = [];
+      const n = p.length;
+      const lim = closed ? n : n - 1;
+      if (!closed) out.push(p[0]);
+      for (let i = 0; i < lim; i++) {
+        const a = p[i], b = p[(i + 1) % n];
+        out.push([a[0] * 0.75 + b[0] * 0.25, a[1] * 0.75 + b[1] * 0.25]);
+        out.push([a[0] * 0.25 + b[0] * 0.75, a[1] * 0.25 + b[1] * 0.75]);
+      }
+      if (!closed) out.push(p[n - 1]);
+      p = out;
+    }
+    return p;
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* خط المنتصف: تنعيم الهيكل (Zhang-Suen) ثم تتبّع المسارات            */
+  /* ------------------------------------------------------------------ */
+  function thin(mask, w, h) {
+    const img = mask.slice();
+    const at = (x, y) => (x < 0 || y < 0 || x >= w || y >= h) ? 0 : img[y * w + x];
+    let changed = true, guard = 0;
+    const toClear = [];
+    while (changed && guard++ < 60) {
+      changed = false;
+      for (let step = 0; step < 2; step++) {
+        toClear.length = 0;
+        for (let y = 1; y < h - 1; y++) {
+          for (let x = 1; x < w - 1; x++) {
+            if (!img[y * w + x]) continue;
+            const p2 = at(x, y - 1), p3 = at(x + 1, y - 1), p4 = at(x + 1, y),
+              p5 = at(x + 1, y + 1), p6 = at(x, y + 1), p7 = at(x - 1, y + 1),
+              p8 = at(x - 1, y), p9 = at(x - 1, y - 1);
+            const B = p2 + p3 + p4 + p5 + p6 + p7 + p8 + p9;
+            if (B < 2 || B > 6) continue;
+            const seq = [p2, p3, p4, p5, p6, p7, p8, p9, p2];
+            let A = 0;
+            for (let i = 0; i < 8; i++) if (seq[i] === 0 && seq[i + 1] === 1) A++;
+            if (A !== 1) continue;
+            if (step === 0) {
+              if (p2 * p4 * p6 !== 0 || p4 * p6 * p8 !== 0) continue;
+            } else {
+              if (p2 * p4 * p8 !== 0 || p2 * p6 * p8 !== 0) continue;
+            }
+            toClear.push(y * w + x);
+          }
+        }
+        if (toClear.length) {
+          changed = true;
+          for (let i = 0; i < toClear.length; i++) img[toClear[i]] = 0;
+        }
+      }
+    }
+    return img;
+  }
+
+  function traceSkeleton(skel, w, h, minLen) {
+    const at = (x, y) => (x < 0 || y < 0 || x >= w || y >= h) ? 0 : skel[y * w + x];
+    const NB = [[-1, -1], [0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0]];
+    const deg = new Uint8Array(w * h);
+    const pix = [];
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        if (!skel[y * w + x]) continue;
+        pix.push(y * w + x);
+        let d = 0;
+        for (const [dx, dy] of NB) if (at(x + dx, y + dy)) d++;
+        deg[y * w + x] = d;
+      }
+    }
+    const visitedEdge = new Set();
+    const paths = [];
+    const ekey = (a, b) => a < b ? a + ':' + b : b + ':' + a;
+
+    function walk(sx, sy) {
+      const start = sy * w + sx;
+      for (const [dx0, dy0] of NB) {
+        let x = sx + dx0, y = sy + dy0;
+        if (!at(x, y)) continue;
+        let prev = start, cur = y * w + x;
+        if (visitedEdge.has(ekey(prev, cur))) continue;
+        const path = [[sx, sy]];
+        let guard = 0;
+        while (guard++ < w * h) {
+          visitedEdge.add(ekey(prev, cur));
+          path.push([cur % w, (cur / w) | 0]);
+          const cx = cur % w, cy = (cur / w) | 0;
+          if (deg[cur] !== 2 && path.length > 1) break; // وصلنا لعقدة/نهاية
+          let next = -1;
+          for (const [dx, dy] of NB) {
+            const nx = cx + dx, ny = cy + dy;
+            if (!at(nx, ny)) continue;
+            const j = ny * w + nx;
+            if (j === prev) continue;
+            if (visitedEdge.has(ekey(cur, j))) continue;
+            next = j; break;
+          }
+          if (next < 0) break;
+          prev = cur; cur = next;
+        }
+        if (path.length >= minLen) paths.push(path);
+      }
+    }
+
+    // ابدأ من النهايات والتقاطعات
+    for (const i of pix) {
+      const d = deg[i];
+      if (d === 1 || d >= 3) walk(i % w, (i / w) | 0);
+    }
+    // الحلقات المغلقة (بدون نهايات)
+    for (const i of pix) {
+      const x = i % w, y = (i / w) | 0;
+      let done = true;
+      for (const [dx, dy] of NB) {
+        if (at(x + dx, y + dy) && !visitedEdge.has(ekey(i, (y + dy) * w + (x + dx)))) { done = false; break; }
+      }
+      if (done) continue;
+      walk(x, y);
+    }
+    return paths;
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* المسار الكامل                                                       */
+  /* ------------------------------------------------------------------ */
+  /**
+   * opts: {
+   *   mode:'outline'|'centerline', invert, thresholdMode, window, k, C, threshold,
+   *   denoise(bool), minAreaPx, simplifyPx, smooth, minLenPx
+   * }
+   * returns { polylines:[[ [x,y],... ]], mask, width, height, ms }
+   */
+  function imageToPolylines(rgba, w, h, opts) {
+    const t0 = (typeof performance !== 'undefined' ? performance.now() : Date.now());
+    const o = Object.assign({
+      mode: 'outline', invert: false, thresholdMode: 'adaptive',
+      window: 25, k: 0.22, C: 8, threshold: 128,
+      denoise: true, minAreaPx: 30, simplifyPx: 1.2, smooth: 1, minLenPx: 8
+    }, opts || {});
+
+    let gray = grayFromRGBA(rgba, w, h, o.invert);
+    if (o.denoise) gray = median3(gray, w, h);
+    gray = blurBox(gray, w, h, 1);
+
+    let mask = binarize(gray, w, h, {
+      mode: o.thresholdMode, window: o.window, k: o.k, C: o.C, threshold: o.threshold
+    });
+
+    if (o.denoise) {
+      mask = erode(mask, w, h);
+      mask = dilate(mask, w, h);
+      mask = removeSpecks(mask, w, h, o.minAreaPx);
+    }
+
+    let raw;
+    if (o.mode === 'centerline') {
+      const sk = thin(mask, w, h);
+      raw = traceSkeleton(sk, w, h, Math.max(3, o.minLenPx));
+    } else {
+      raw = traceOutline(mask, w, h, o.minAreaPx);
+    }
+
+    const polylines = [];
+    for (let i = 0; i < raw.length; i++) {
+      let pts = raw[i];
+      const closed = o.mode !== 'centerline';
+      if (o.smooth > 0) pts = chaikin(pts, closed, Math.min(2, o.smooth));
+      pts = rdp(pts, o.simplifyPx);
+      if (pts.length < 2) continue;
+      // احذف نقاطًا مكررة
+      const clean = [pts[0]];
+      for (let j = 1; j < pts.length; j++) {
+        const a = clean[clean.length - 1], b = pts[j];
+        if (Math.abs(a[0] - b[0]) > 1e-6 || Math.abs(a[1] - b[1]) > 1e-6) clean.push(b);
+      }
+      if (clean.length < 2) continue;
+      polylines.push({ pts: clean, closed: closed && o.mode === 'outline' });
+    }
+
+    const t1 = (typeof performance !== 'undefined' ? performance.now() : Date.now());
+    return { polylines, mask, width: w, height: h, ms: t1 - t0 };
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* قياس الطول الحقيقي                                                 */
+  /* ------------------------------------------------------------------ */
+  function pxPerMmFromPoints(p1, p2, realMm) {
+    const d = Math.hypot(p2[0] - p1[0], p2[1] - p1[1]);
+    return d > 0 ? realMm / d : 0;
+  }
+
+  function toMm(polylines, w, h, pxPerMm) {
+    return polylines.map(pl => ({
+      closed: pl.closed,
+      layer: pl.layer || 0,
+      pts: pl.pts.map(([x, y]) => [x * pxPerMm, (h - y) * pxPerMm])
+    }));
+  }
+
+  function stats(polylines) {
+    let len = 0, minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity, pts = 0;
+    for (const pl of polylines) {
+      const p = pl.pts;
+      pts += p.length;
+      for (let i = 0; i < p.length; i++) {
+        if (i > 0) len += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]);
+        if (pl.closed && i === p.length - 1) len += Math.hypot(p[0][0] - p[i][0], p[0][1] - p[i][1]);
+        if (p[i][0] < minX) minX = p[i][0];
+        if (p[i][0] > maxX) maxX = p[i][0];
+        if (p[i][1] < minY) minY = p[i][1];
+        if (p[i][1] > maxY) maxY = p[i][1];
+      }
+    }
+    if (!isFinite(minX)) { minX = minY = maxX = maxY = 0; }
+    return {
+      count: polylines.length, points: pts, length: len,
+      minX, minY, maxX, maxY, width: maxX - minX, height: maxY - minY
+    };
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* كاتب DXF R12 (AC1009)                                              */
+  /* ------------------------------------------------------------------ */
+  const ACI = [7, 1, 3, 5, 2, 6, 4, 30, 8, 9]; // ألوان أوتوكاد القياسية
+
+  function dxfR12(layers, opts) {
+    const o = Object.assign({ units: 4, precision: 4 }, opts || {});
+    const f = (v) => {
+      const s = Number(v).toFixed(o.precision);
+      return s === '-0.0000' ? '0.0000' : s;
+    };
+    const L = [];
+    const push = (...vals) => { for (const v of vals) L.push(String(v)); };
+
+    // احسب الحدود
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    for (const ly of layers) for (const pl of ly.polylines) for (const p of pl.pts) {
+      if (p[0] < minX) minX = p[0]; if (p[0] > maxX) maxX = p[0];
+      if (p[1] < minY) minY = p[1]; if (p[1] > maxY) maxY = p[1];
+    }
+    if (!isFinite(minX)) { minX = minY = maxX = maxY = 0; }
+
+    // HEADER
+    push('0', 'SECTION', '2', 'HEADER');
+    push('9', '$ACADVER', '1', 'AC1009');
+    push('9', '$INSUNITS', '70', String(o.units)); // 4 = مليمتر
+    push('9', '$MEASUREMENT', '70', '1');
+    push('9', '$LUNITS', '70', '2');
+    push('9', '$LUPREC', '70', '4');
+    push('9', '$EXTMIN', '10', f(minX), '20', f(minY), '30', '0.0000');
+    push('9', '$EXTMAX', '10', f(maxX), '20', f(maxY), '30', '0.0000');
+    push('0', 'ENDSEC');
+
+    // TABLES
+    push('0', 'SECTION', '2', 'TABLES');
+    push('0', 'TABLE', '2', 'LTYPE', '70', '1');
+    push('0', 'LTYPE', '2', 'CONTINUOUS', '70', '64', '3', 'Solid line', '72', '65', '73', '0', '40', '0.0');
+    push('0', 'ENDTAB');
+    push('0', 'TABLE', '2', 'LAYER', '70', String(layers.length));
+    for (const ly of layers) {
+      push('0', 'LAYER', '2', ly.name, '70', '0', '62', String(ly.color), '6', 'CONTINUOUS');
+    }
+    push('0', 'ENDTAB');
+    push('0', 'ENDSEC');
+
+    // ENTITIES
+    push('0', 'SECTION', '2', 'ENTITIES');
+    for (const ly of layers) {
+      for (const pl of ly.polylines) {
+        push('0', 'POLYLINE', '8', ly.name, '66', '1', '70', pl.closed ? '1' : '0');
+        push('10', '0.0000', '20', '0.0000', '30', '0.0000');
+        for (const p of pl.pts) push('0', 'VERTEX', '8', ly.name, '10', f(p[0]), '20', f(p[1]), '30', '0.0000');
+        push('0', 'SEQEND', '8', ly.name);
+      }
+    }
+    push('0', 'ENDSEC', '0', 'EOF');
+    return L.join('\n') + '\n';
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* كاتب SVG                                                           */
+  /* ------------------------------------------------------------------ */
+  function svgExport(layers, opts) {
+    const o = Object.assign({ strokeWidth: 0.3 }, opts || {});
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    for (const ly of layers) for (const pl of ly.polylines) for (const p of pl.pts) {
+      if (p[0] < minX) minX = p[0]; if (p[0] > maxX) maxX = p[0];
+      if (p[1] < minY) minY = p[1]; if (p[1] > maxY) maxY = p[1];
+    }
+    if (!isFinite(minX)) { minX = minY = 0; maxX = maxY = 1; }
+    const pad = 2;
+    const w = (maxX - minX) + pad * 2, h = (maxY - minY) + pad * 2;
+    const parts = [];
+    parts.push(`<svg xmlns="http://www.w3.org/2000/svg" width="${w.toFixed(2)}mm" height="${h.toFixed(2)}mm" viewBox="${(minX - pad).toFixed(3)} ${(-maxY - pad).toFixed(3)} ${w.toFixed(3)} ${h.toFixed(3)}">`);
+    parts.push(`<g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="${o.strokeWidth}">`);
+    for (const ly of layers) {
+      const hex = ly.hex || '#ffffff';
+      for (const pl of ly.polylines) {
+        const d = pl.pts.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(3)},${(-p[1]).toFixed(3)}`).join(' ') + (pl.closed ? ' Z' : '');
+        parts.push(`<path d="${d}" stroke="${hex}"/>`);
+      }
+    }
+    parts.push('</g></svg>');
+    return parts.join('\n');
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* تصحيح المنظور (homography من ٤ زوايا)                              */
+  /* ------------------------------------------------------------------ */
+  function solveHomography(src, dst) {
+    // 8 معادلات، 8 مجاهيل (h33 = 1)
+    const A = [];
+    for (let i = 0; i < 4; i++) {
+      const [x, y] = src[i], [u, v] = dst[i];
+      A.push([x, y, 1, 0, 0, 0, -u * x, -u * y, u]);
+      A.push([0, 0, 0, x, y, 1, -v * x, -v * y, v]);
+    }
+    // حل بطريقة جاوس
+    for (let c = 0; c < 8; c++) {
+      let piv = c;
+      for (let r = c + 1; r < 8; r++) if (Math.abs(A[r][c]) > Math.abs(A[piv][c])) piv = r;
+      if (Math.abs(A[piv][c]) < 1e-12) return null;
+      [A[c], A[piv]] = [A[piv], A[c]];
+      const d = A[c][c];
+      for (let k = c; k < 9; k++) A[c][k] /= d;
+      for (let r = 0; r < 8; r++) {
+        if (r === c) continue;
+        const f = A[r][c];
+        if (!f) continue;
+        for (let k = c; k < 9; k++) A[r][k] -= f * A[c][k];
+      }
+    }
+    return A.map(row => row[8]);
+  }
+
+  /**
+   * يشوّه صورة RGBA رباعية الزوايا إلى مستطيل.
+   * corners: [[x,y]×4] بترتيب: أعلى-يسار، أعلى-يمين، أسفل-يمين، أسفل-يسار (بالبكسل)
+   */
+  function warpPerspective(rgba, w, h, corners) {
+    const [tl, tr, br, bl] = corners;
+    const wTop = Math.hypot(tr[0] - tl[0], tr[1] - tl[1]);
+    const wBot = Math.hypot(br[0] - bl[0], br[1] - bl[1]);
+    const hL = Math.hypot(bl[0] - tl[0], bl[1] - tl[1]);
+    const hR = Math.hypot(br[0] - tr[0], br[1] - tr[1]);
+    const outW = Math.max(16, Math.round(Math.max(wTop, wBot)));
+    const outH = Math.max(16, Math.round(Math.max(hL, hR)));
+
+    // من المستطيل (dst) إلى الصورة الأصلية (src)
+    const dst = [[0, 0], [outW - 1, 0], [outW - 1, outH - 1], [0, outH - 1]];
+    const Hm = solveHomography(dst, [tl, tr, br, bl]);
+    if (!Hm) return { data: rgba, width: w, height: h, failed: true };
+
+    const out = new Uint8ClampedArray(outW * outH * 4);
+    for (let y = 0; y < outH; y++) {
+      for (let x = 0; x < outW; x++) {
+        const den = Hm[6] * x + Hm[7] * y + 1;
+        const sx = (Hm[0] * x + Hm[1] * y + Hm[2]) / den;
+        const sy = (Hm[3] * x + Hm[4] * y + Hm[5]) / den;
+        const o4 = (y * outW + x) * 4;
+        if (sx < 0 || sy < 0 || sx > w - 1 || sy > h - 1) {
+          out[o4] = out[o4 + 1] = out[o4 + 2] = 255; out[o4 + 3] = 255;
+          continue;
+        }
+        const x0 = sx | 0, y0 = sy | 0;
+        const x1 = Math.min(w - 1, x0 + 1), y1 = Math.min(h - 1, y0 + 1);
+        const fx = sx - x0, fy = sy - y0;
+        for (let c = 0; c < 4; c++) {
+          const p00 = rgba[(y0 * w + x0) * 4 + c], p10 = rgba[(y0 * w + x1) * 4 + c];
+          const p01 = rgba[(y1 * w + x0) * 4 + c], p11 = rgba[(y1 * w + x1) * 4 + c];
+          out[o4 + c] = (p00 * (1 - fx) + p10 * fx) * (1 - fy) + (p01 * (1 - fx) + p11 * fx) * fy;
+        }
+      }
+    }
+    return { data: out, width: outW, height: outH };
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* الميل: تدوير تلقائي حسب أفضل محاذاة للخطوط                          */
+  /* ------------------------------------------------------------------ */
+  function estimateSkew(mask, w, h) {
+    // نُصغّر لأداء أفضل
+    const scale = Math.min(1, 500 / Math.max(w, h));
+    const sw = Math.max(8, Math.round(w * scale)), sh = Math.max(8, Math.round(h * scale));
+    const small = new Uint8Array(sw * sh);
+    for (let y = 0; y < sh; y++) {
+      for (let x = 0; x < sw; x++) {
+        small[y * sw + x] = mask[Math.min(h - 1, Math.round(y / scale)) * w + Math.min(w - 1, Math.round(x / scale))];
+      }
+    }
+    let best = 0, bestScore = -1;
+    for (let deg = -20; deg <= 20; deg += 0.5) {
+      const a = deg * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a);
+      const prof = new Float64Array(sh);
+      for (let y = 0; y < sh; y++) {
+        for (let x = 0; x < sw; x++) {
+          if (!small[y * sw + x]) continue;
+          const yy = Math.round(-x * sa + y * ca + sh);
+          if (yy >= 0 && yy < sh) prof[yy] += 1;
+        }
+      }
+      let mean = 0;
+      for (let i = 0; i < sh; i++) mean += prof[i];
+      mean /= sh;
+      let v = 0;
+      for (let i = 0; i < sh; i++) v += (prof[i] - mean) * (prof[i] - mean);
+      if (v > bestScore) { bestScore = v; best = deg; }
+    }
+    return best;
+  }
+
+
+  /* ------------------------------------------------------------------ */
+  /* طبقات حسب اللون: تجميع ألوان ثم قناع لكل لون                        */
+  /* ------------------------------------------------------------------ */
+  function colorSegments(rgba, w, h, k) {
+    k = Math.max(2, Math.min(6, k || 4));
+    // عيّنة من البكسلات
+    const step = Math.max(1, Math.floor((w * h) / 4000));
+    const samples = [];
+    for (let i = 0; i < w * h; i += step) {
+      const p = i * 4;
+      samples.push([rgba[p], rgba[p + 1], rgba[p + 2]]);
+    }
+    // بذور مبدئية موزّعة
+    let centers = [];
+    for (let c = 0; c < k; c++) centers.push(samples[Math.floor((c + 0.5) * samples.length / k)].slice());
+    for (let it = 0; it < 10; it++) {
+      const sum = Array.from({ length: k }, () => [0, 0, 0, 0]);
+      for (const s of samples) {
+        let best = 0, bd = Infinity;
+        for (let c = 0; c < k; c++) {
+          const d = (s[0] - centers[c][0]) ** 2 + (s[1] - centers[c][1]) ** 2 + (s[2] - centers[c][2]) ** 2;
+          if (d < bd) { bd = d; best = c; }
+        }
+        sum[best][0] += s[0]; sum[best][1] += s[1]; sum[best][2] += s[2]; sum[best][3]++;
+      }
+      for (let c = 0; c < k; c++) {
+        if (sum[c][3]) centers[c] = [sum[c][0] / sum[c][3], sum[c][1] / sum[c][3], sum[c][2] / sum[c][3]];
+      }
+    }
+    const masks = Array.from({ length: k }, () => new Uint8Array(w * h));
+    const counts = new Array(k).fill(0);
+    for (let i = 0; i < w * h; i++) {
+      const p = i * 4;
+      let best = 0, bd = Infinity;
+      for (let c = 0; c < k; c++) {
+        const d = (rgba[p] - centers[c][0]) ** 2 + (rgba[p + 1] - centers[c][1]) ** 2 + (rgba[p + 2] - centers[c][2]) ** 2;
+        if (d < bd) { bd = d; best = c; }
+      }
+      masks[best][i] = 1;
+      counts[best]++;
+    }
+    const total = w * h;
+    const out = [];
+    for (let c = 0; c < k; c++) {
+      if (counts[c] / total > 0.85) continue; // خلفية
+      const [r, g, b] = centers[c].map(v => Math.round(v));
+      out.push({ mask: masks[c], rgb: [r, g, b], share: counts[c] / total });
+    }
+    // الأسود/الغامق أولًا
+    out.sort((a, b) => (a.rgb[0] + a.rgb[1] + a.rgb[2]) - (b.rgb[0] + b.rgb[1] + b.rgb[2]));
+    return out;
+  }
+
+  function aciFor(rgb) {
+    const [r, g, b] = rgb;
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+    if (mx < 70) return 7;              // أسود -> أبيض في الخلفية السوداء
+    if (mx - mn < 40) return mx > 200 ? 9 : 8;
+    if (r === mx && g >= b) return g > r * 0.7 ? 2 : 1;   // أصفر/أحمر
+    if (g === mx) return 3;             // أخضر
+    if (b === mx) return 5;             // أزرق
+    return 6;
+  }
+
+  const api = {
+    grayFromRGBA, blurBox, median3, binarize, integralImages,
+    erode, dilate, removeSpecks, traceOutline, thin, traceSkeleton,
+    rdp, chaikin, polyArea, imageToPolylines, toMm, pxPerMmFromPoints,
+    stats, dxfR12, svgExport, solveHomography, warpPerspective, estimateSkew, ACI,
+    colorSegments, aciFor
+  };
+
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  root.DXFCore = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+
+</script>
+<script>
+/* ==========================================================================
+   واجهة التطبيق — ربط الصورة بالمحرّك (core.js)
+   ========================================================================== */
+(function () {
+  'use strict';
+  const core = window.DXFCore;
+  const $ = (s) => document.querySelector(s);
+  const $$ = (s) => Array.from(document.querySelectorAll(s));
+
+  const S = {
+    full: null,        // ImageData كامل (مصدر)
+    work: null,        // ImageData بعد التصغير للمعالجة
+    workCanvas: null,
+    layers: [],        // [{name,color,hex,polylines:[{pts,closed}]}] بإحداثيات البكسل
+    ms: 0,
+    opts: {
+      mode: 'outline', thresholdMode: 'adaptive', window: 31, k: 0.18, C: 8,
+      threshold: 128, invert: false, denoise: true, minArea: 40,
+      simplify: 1.2, smooth: 1, minLen: 12, maxDim: 1600,
+      colorLayers: false, colorK: 4
+    },
+    scale: { mode: 'size', mmPerPx: 0.2, targetW: '', targetH: '', fit: 'uniform', calibPx: 0 },
+    view: { z: 1, ox: 0, oy: 0, fitted: false },
+    pick: null,        // 'corners' | 'calib' | null
+    picked: [],
+    timer: null,
+    skew: null
+  };
+
+  /* ------------------------------ تحميل الصور ------------------------------ */
+  const MAX_SRC = 3000;
+
+  function imageDataFromSource(src, w, h) {
+    const c = document.createElement('canvas');
+    const scale = Math.min(1, MAX_SRC / Math.max(w, h));
+    c.width = Math.max(1, Math.round(w * scale));
+    c.height = Math.max(1, Math.round(h * scale));
+    const cx = c.getContext('2d');
+    cx.drawImage(src, 0, 0, c.width, c.height);
+    return { data: cx.getImageData(0, 0, c.width, c.height).data, w: c.width, h: c.height };
+  }
+
+  function downscale(img, maxDim) {
+    const { data, w, h } = img;
+    const scale = Math.min(1, maxDim / Math.max(w, h));
+    if (scale >= 1) return { data: new Uint8ClampedArray(data), w, h };
+    const nw = Math.max(2, Math.round(w * scale)), nh = Math.max(2, Math.round(h * scale));
+    const c = document.createElement('canvas');
+    c.width = nw; c.height = nh;
+    const cx = c.getContext('2d');
+    const tmp = document.createElement('canvas');
+    tmp.width = w; tmp.height = h;
+    tmp.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(data), w, h), 0, 0);
+    cx.imageSmoothingQuality = 'high';
+    cx.drawImage(tmp, 0, 0, nw, nh);
+    return { data: cx.getImageData(0, 0, nw, nh).data, w: nw, h: nh };
+  }
+
+  function setFull(imgData, keepOriginal) {
+    S.full = imgData;
+    if (!keepOriginal) { /* يُحدَّث الأصل عند التحميل فقط */ }
+    rebuildWork();
+  }
+
+  function rebuildWork() {
+    S.work = downscale(S.full, S.opts.maxDim);
+    const c = document.createElement('canvas');
+    c.width = S.work.w; c.height = S.work.h;
+    c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(S.work.data), S.work.w, S.work.h), 0, 0);
+    S.workCanvas = c;
+    S.view.fitted = false;
+    S.layers = [];
+  }
+
+  async function loadFile(file) {
+    if (!file) return;
+    try {
+      if (file.type === 'application/pdf' || /\.pdf$/i.test(file.name)) return await loadPdf(file);
+      let bmp;
+      if (window.createImageBitmap) {
+        bmp = await createImageBitmap(file);
+      } else {
+        bmp = await new Promise((res, rej) => {
+          const img = new Image();
+          img.onload = () => res(img);
+          img.onerror = rej;
+          img.src = URL.createObjectURL(file);
+        });
+      }
+      const id = imageDataFromSource(bmp, bmp.width, bmp.height);
+      S.original = { data: new Uint8ClampedArray(id.data), w: id.w, h: id.h };
+      setFull(id);
+      openEditor();
+    } catch (e) {
+      alert('مش قادر أفتح الملف ده. جرّب صورة PNG أو JPG.');
+      console.error(e);
+    }
+  }
+
+  async function loadPdf(file) {
+    showBusy('جارٍ فتح ملف PDF…');
+    try {
+      const mod = await import('https://cdn.jsdelivr.net/npm/pdfjs-dist@4.6.82/build/pdf.min.mjs');
+      mod.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.6.82/build/pdf.worker.min.mjs';
+      const buf = await file.arrayBuffer();
+      const pdf = await mod.getDocument({ data: buf }).promise;
+      const page = await pdf.getPage(1);
+      const vp = page.getViewport({ scale: 2 });
+      const c = document.createElement('canvas');
+      c.width = Math.round(vp.width); c.height = Math.round(vp.height);
+      await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
+      const id = imageDataFromSource(c, c.width, c.height);
+      S.original = { data: new Uint8ClampedArray(id.data), w: id.w, h: id.h };
+      setFull(id);
+      openEditor();
+    } catch (e) {
+      alert('قراءة PDF محتاجة إنترنت أول مرة (لتحميل قارئ PDF). افتح النت وجرّب تاني، أو حوّل الصفحة لصورة.');
+      console.error(e);
+    } finally {
+      hideBusy();
+    }
+  }
+
+  /* ------------------------------ شاشات ------------------------------ */
+  function openEditor() {
+    $('#screenUpload').style.display = 'none';
+    $('#screenEdit').classList.add('on');
+    $('#btnNew').style.display = '';
+    requestAnimationFrame(() => {
+      fit();
+      recompute(true);
+    });
+  }
+
+  function showBusy(txt) {
+    const b = $('#busy');
+    if (txt) b.textContent = txt;
+    b.classList.add('on');
+  }
+  function hideBusy() { $('#busy').classList.remove('on'); }
+
+  /* ------------------------------ التحويل ------------------------------ */
+  function simplifyAll(raw, closed) {
+    const out = [];
+    for (const pts of raw) {
+      let p = pts;
+      if (S.opts.smooth > 0) p = core.chaikin(p, closed, Math.min(2, S.opts.smooth));
+      p = core.rdp(p, S.opts.simplify);
+      if (p.length >= 2) out.push({ pts: p, closed });
+    }
+    return out;
+  }
+
+  function recompute(immediate) {
+    if (!S.work) return;
+    clearTimeout(S.timer);
+    const run = () => {
+      showBusy('جارٍ التحويل…');
+      setTimeout(() => {
+        const t0 = performance.now();
+        const { data, w, h } = S.work;
+        const o = S.opts;
+        try {
+          if (o.colorLayers) {
+            const segs = core.colorSegments(data, w, h, o.colorK);
+            const layers = [];
+            segs.forEach((sg, i) => {
+              let mask = sg.mask;
+              if (o.denoise) mask = core.removeSpecks(mask, w, h, Math.max(2, o.minArea));
+              const raw = core.traceOutline(mask, w, h, o.minArea);
+              const pls = simplifyAll(raw, true);
+              if (pls.length) {
+                layers.push({
+                  name: 'COLOR_' + (i + 1), color: core.aciFor(sg.rgb),
+                  hex: '#' + sg.rgb.map(v => v.toString(16).padStart(2, '0')).join(''),
+                  polylines: pls
+                });
+              }
+            });
+            S.layers = layers.length ? layers : [{ name: 'OUTLINE', color: 7, hex: '#e6ecf3', polylines: [] }];
+          } else {
+            const res = core.imageToPolylines(data, w, h, {
+              mode: o.mode, invert: o.invert, thresholdMode: o.thresholdMode,
+              window: o.window, k: o.k, C: o.C, threshold: o.threshold,
+              denoise: o.denoise, minAreaPx: o.minArea, simplifyPx: o.simplify,
+              smooth: o.smooth, minLenPx: o.minLen
+            });
+            S.layers = [{ name: 'OUTLINE', color: 7, hex: '#e6ecf3', polylines: res.polylines }];
+          }
+        } catch (err) {
+          console.error(err);
+          S.layers = [];
+        }
+        S.ms = performance.now() - t0;
+        hideBusy();
+        updateStats();
+        render();
+      }, 15);
+    };
+    if (immediate) run(); else S.timer = setTimeout(run, 160);
+  }
+
+  /* ------------------------------ المقاس ------------------------------ */
+  function bboxOf(layers) {
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const l of layers) for (const pl of l.polylines) for (const p of pl.pts) {
+      if (p[0] < x0) x0 = p[0]; if (p[0] > x1) x1 = p[0];
+      if (p[1] < y0) y0 = p[1]; if (p[1] > y1) y1 = p[1];
+    }
+    if (!isFinite(x0)) return { x0: 0, y0: 0, x1: 1, y1: 1, w: 1, h: 1 };
+    return { x0, y0, x1, y1, w: x1 - x0, h: y1 - y0 };
+  }
+
+  function scaleFactors(bw, bh) {
+    const m = S.scale;
+    if (m.mode === 'size') {
+      const W = parseFloat(m.targetW), H = parseFloat(m.targetH);
+      if (!(W > 0) || !(H > 0)) return { sx: m.mmPerPx, sy: m.mmPerPx, ok: false };
+      const sx = W / Math.max(1e-6, bw), sy = H / Math.max(1e-6, bh);
+      if (m.fit === 'uniform') {
+        const s = Math.min(sx, sy);
+        return { sx: s, sy: s, ok: true, target: { W, H } };
+      }
+      return { sx, sy, ok: true, target: { W, H } };
+    }
+    return { sx: m.mmPerPx, sy: m.mmPerPx, ok: m.mmPerPx > 0 };
+  }
+
+  function buildMm() {
+    const b = bboxOf(S.layers);
+    const { sx, sy } = scaleFactors(b.w, b.h);
+    return S.layers.map(l => ({
+      name: l.name, color: l.color, hex: l.hex,
+      polylines: l.polylines.map(pl => ({
+        closed: pl.closed,
+        pts: pl.pts.map(([x, y]) => [(x - b.x0) * sx, (b.y1 - y) * sy])
+      }))
+    }));
+  }
+
+  function updateStats() {
+    const mm = buildMm();
+    const st = core.stats(mm.flatMap(l => l.polylines));
+    const n = st.count;
+    $('#stats').innerHTML =
+      'خطوط: <b>' + n + '</b> · نقاط: <b>' + st.points + '</b><br>' +
+      'المقاس: <span class="sz">' + st.width.toFixed(1) + ' × ' + st.height.toFixed(1) + ' مم</span>' +
+      ' · طول: ' + (st.length / 10).toFixed(1) + ' سم · ' + Math.round(S.ms) + ' ms';
+    $('#btnDxf').disabled = n === 0;
+    $('#btnSvg').disabled = n === 0;
+
+    // شارة المقاس
+    const m = S.scale;
+    let badge = '—';
+    if (m.mode === 'size') {
+      const W = parseFloat(m.targetW), H = parseFloat(m.targetH);
+      badge = (W > 0 && H > 0) ? (W + ' × ' + H + ' مم') : 'غير محدد';
+    } else if (m.mode === 'points') {
+      badge = m.calibPx > 0 ? 'مقيس بنقطتين' : 'لسه مقاسش';
+    } else {
+      badge = m.mmPerPx + ' مم/بكسل';
+    }
+    $('#scaleBadge').textContent = badge;
+
+    // تحذير النسبة
+    const b = bboxOf(S.layers);
+    const note = $('#aspectNote');
+    if (m.mode === 'size' && parseFloat(m.targetW) > 0 && parseFloat(m.targetH) > 0 && b.w > 1 && b.h > 1) {
+      const want = parseFloat(m.targetW) / parseFloat(m.targetH);
+      const have = b.w / b.h;
+      const diff = Math.abs(want / have - 1);
+      if (diff > 0.03) {
+        note.style.display = '';
+        note.className = 'note warn';
+        note.textContent = 'نسبة الرسمة (' + have.toFixed(2) + ':1) مختلفة عن النسبة اللي دخلتها (' +
+          want.toFixed(2) + ':1) بنسبة ' + Math.round(diff * 100) + '٪. اختار: مطّها للنسبة، أو حافظ على نسبة الصورة.';
+      } else { note.style.display = 'none'; }
+    } else { note.style.display = 'none'; }
+  }
+
+  /* ------------------------------ الرسم ------------------------------ */
+  const stage = $('#stage'), view = $('#view');
+
+  function fit() {
+    if (!S.work) return;
+    const cw = stage.clientWidth, ch = stage.clientHeight;
+    const z = Math.min(cw / S.work.w, ch / S.work.h) * 0.96;
+    S.view.z = z;
+    S.view.ox = (cw - S.work.w * z) / 2;
+    S.view.oy = (ch - S.work.h * z) / 2;
+    S.view.fitted = true;
+    render();
+  }
+
+  function render() {
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const cw = stage.clientWidth, ch = stage.clientHeight;
+    if (view.width !== Math.round(cw * dpr) || view.height !== Math.round(ch * dpr)) {
+      view.width = Math.round(cw * dpr); view.height = Math.round(ch * dpr);
+    }
+    const ctx = view.getContext('2d');
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, view.width, view.height);
+    if (!S.work) return;
+    if (!S.view.fitted) { fit(); return; }
+    const z = S.view.z * dpr;
+    ctx.imageSmoothingEnabled = S.view.z < 4;
+    ctx.drawImage(S.workCanvas, S.view.ox * dpr, S.view.oy * dpr, S.work.w * z, S.work.h * z);
+
+    // الخطوط
+    ctx.setTransform(z, 0, 0, z, S.view.ox * dpr, S.view.oy * dpr);
+    ctx.lineWidth = Math.max(0.6, 1.6 / S.view.z);
+    ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    for (const l of S.layers) {
+      ctx.strokeStyle = l.hex === '#e6ecf3' ? 'rgba(61,220,151,.95)' : l.hex;
+      ctx.beginPath();
+      for (const pl of l.polylines) {
+        const p = pl.pts;
+        if (p.length < 2) continue;
+        ctx.moveTo(p[0][0], p[0][1]);
+        for (let i = 1; i < p.length; i++) ctx.lineTo(p[i][0], p[i][1]);
+        if (pl.closed) ctx.closePath();
+      }
+      ctx.stroke();
+    }
+
+    // نقاط التحديد
+    if (S.picked.length) {
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      S.picked.forEach((p, i) => {
+        const sx = p[0] * S.view.z + S.view.ox, sy = p[1] * S.view.z + S.view.oy;
+        ctx.beginPath(); ctx.arc(sx, sy, 7, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(240,180,41,.9)'; ctx.fill();
+        ctx.fillStyle = '#0b0d12'; ctx.font = 'bold 11px sans-serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(String(i + 1), sx, sy + 0.5);
+      });
+      if (S.pick === 'calib' && S.picked.length === 2) {
+        ctx.beginPath();
+        ctx.moveTo(S.picked[0][0] * S.view.z + S.view.ox, S.picked[0][1] * S.view.z + S.view.oy);
+        ctx.lineTo(S.picked[1][0] * S.view.z + S.view.ox, S.picked[1][1] * S.view.z + S.view.oy);
+        ctx.strokeStyle = '#f0b429'; ctx.lineWidth = 2; ctx.stroke();
+      }
+    }
+  }
+
+  /* ------------------------------ إيماءات ------------------------------ */
+  let pointers = new Map(), dragStart = null, pinchStart = null, moved = false;
+
+  stage.addEventListener('pointerdown', (e) => {
+    stage.setPointerCapture(e.pointerId);
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    moved = false;
+    if (pointers.size === 1) {
+      dragStart = { x: e.clientX, y: e.clientY, ox: S.view.ox, oy: S.view.oy };
+    } else if (pointers.size === 2) {
+      const [a, b] = [...pointers.values()];
+      pinchStart = {
+        d: Math.hypot(a.x - b.x, a.y - b.y),
+        z: S.view.z, ox: S.view.ox, oy: S.view.oy,
+        cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2
+      };
+    }
+  });
+
+  stage.addEventListener('pointermove', (e) => {
+    if (!pointers.has(e.pointerId)) return;
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointers.size === 2 && pinchStart) {
+      const [a, b] = [...pointers.values()];
+      const d = Math.hypot(a.x - b.x, a.y - b.y);
+      const rect = stage.getBoundingClientRect();
+      const cx = (a.x + b.x) / 2 - rect.left, cy = (a.y + b.y) / 2 - rect.top;
+      const k = Math.max(0.05, Math.min(40, d / pinchStart.d));
+      const z = Math.max(0.02, Math.min(30, pinchStart.z * k));
+      const fx = (cx - pinchStart.ox) / pinchStart.z, fy = (cy - pinchStart.oy) / pinchStart.z;
+      S.view.z = z; S.view.ox = cx - fx * z; S.view.oy = cy - fy * z;
+      moved = true; render();
+    } else if (pointers.size === 1 && dragStart) {
+      const dx = e.clientX - dragStart.x, dy = e.clientY - dragStart.y;
+      if (Math.abs(dx) + Math.abs(dy) > 6) moved = true;
+      S.view.ox = dragStart.ox + dx; S.view.oy = dragStart.oy + dy;
+      render();
+    }
+  });
+
+  function endPointer(e) {
+    if (pointers.has(e.pointerId)) pointers.delete(e.pointerId);
+    if (pointers.size === 0) {
+      const wasDrag = moved;
+      dragStart = null; pinchStart = null;
+      if (!wasDrag && S.pick && e.type === 'pointerup') handlePick(e);
+    }
+    if (pointers.size < 2) pinchStart = null;
+  }
+  stage.addEventListener('pointerup', endPointer);
+  stage.addEventListener('pointercancel', endPointer);
+
+  stage.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    const rect = stage.getBoundingClientRect();
+    const cx = e.clientX - rect.left, cy = e.clientY - rect.top;
+    const k = Math.exp(-e.deltaY * 0.0015);
+    const z = Math.max(0.02, Math.min(30, S.view.z * k));
+    const fx = (cx - S.view.ox) / S.view.z, fy = (cy - S.view.oy) / S.view.z;
+    S.view.z = z; S.view.ox = cx - fx * z; S.view.oy = cy - fy * z;
+    render();
+  }, { passive: false });
+
+  function toImage(e) {
+    const rect = stage.getBoundingClientRect();
+    const sx = e.clientX - rect.left, sy = e.clientY - rect.top;
+    return [(sx - S.view.ox) / S.view.z, (sy - S.view.oy) / S.view.z];
+  }
+
+  function handlePick(e) {
+    const p = toImage(e);
+    if (p[0] < 0 || p[1] < 0 || p[0] > S.work.w || p[1] > S.work.h) return;
+    S.picked.push(p);
+    if (S.pick === 'corners') {
+      const order = ['أعلى-يسار', 'أعلى-يمين', 'أسفل-يمين', 'أسفل-يسار'];
+      if (S.picked.length < 4) {
+        hint('دوس على الزاوية ' + order[S.picked.length] + ' (' + (S.picked.length + 1) + '/4)');
+      } else {
+        hint('');
+        applyPerspective(S.picked.slice(0, 4));
+        S.pick = null; S.picked = [];
+      }
+    } else if (S.pick === 'calib') {
+      if (S.picked.length === 1) hint('دوس على النقطة التانية');
+      else {
+        S.scale.calibPx = Math.hypot(S.picked[1][0] - S.picked[0][0], S.picked[1][1] - S.picked[0][1]);
+        hint('');
+        $('#calibNote').textContent = 'الطول على الصورة: ' + Math.round(S.scale.calibPx) + ' بكسل — ادخل الطول الحقيقي بالمليمتر.';
+        $('#inReal').focus();
+        S.pick = null;
+      }
+    }
+    render();
+  }
+
+  function hint(txt) {
+    const h = $('#hint');
+    if (txt) { h.textContent = txt; h.classList.add('on'); }
+    else h.classList.remove('on');
+  }
+
+  /* ------------------------------ تصحيح الصورة ------------------------------ */
+  function applyPerspective(corners) {
+    showBusy('تصحيح المنظور…');
+    setTimeout(() => {
+      const f = S.full;
+      const scale = f.w / S.work.w;
+      const cs = corners.map(([x, y]) => [x * scale, y * scale]);
+      const res = core.warpPerspective(f.data, f.w, f.h, cs);
+      if (res.failed) { hideBusy(); alert('مش قادر أحسب التصحيح — جرّب زوايا تانية.'); return; }
+      setFull({ data: res.data, w: res.width, h: res.height });
+      hideBusy();
+      fit(); recompute(true);
+      $('#cornerNote').textContent = 'تم تصحيح المنظور (' + res.width + '×' + res.height + ').';
+    }, 20);
+  }
+
+  function rotate90(dir) {
+    showBusy('تدوير…');
+    setTimeout(() => {
+      const f = S.full;
+      const c = document.createElement('canvas');
+      c.width = f.h; c.height = f.w;
+      const cx = c.getContext('2d');
+      const tmp = document.createElement('canvas');
+      tmp.width = f.w; tmp.height = f.h;
+      tmp.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(f.data), f.w, f.h), 0, 0);
+      cx.translate(c.width / 2, c.height / 2);
+      cx.rotate(dir * Math.PI / 2);
+      cx.drawImage(tmp, -f.w / 2, -f.h / 2);
+      setFull({ data: cx.getImageData(0, 0, c.width, c.height).data, w: c.width, h: c.height });
+      hideBusy(); fit(); recompute(true);
+    }, 15);
+  }
+
+  function deskew() {
+    showBusy('قياس الميل…');
+    setTimeout(() => {
+      const { data, w, h } = S.work;
+      const g = core.grayFromRGBA(data, w, h, S.opts.invert);
+      const mask = core.binarize(g, w, h, {
+        mode: S.opts.thresholdMode, window: S.opts.window, k: S.opts.k,
+        C: S.opts.C, threshold: S.opts.threshold
+      });
+      const deg = core.estimateSkew(mask, w, h);
+      S.skew = deg;
+      $('#skewNote').textContent = 'الميل المقدّر: ' + deg.toFixed(1) + '°';
+      if (Math.abs(deg) < 0.3) { hideBusy(); alert('الصورة مستقيمة أصلًا (ميل أقل من ٠٫٣°).'); return; }
+      const f = S.full;
+      const c = document.createElement('canvas');
+      c.width = f.w; c.height = f.h;
+      const cx = c.getContext('2d');
+      const tmp = document.createElement('canvas');
+      tmp.width = f.w; tmp.height = f.h;
+      tmp.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(f.data), f.w, f.h), 0, 0);
+      cx.translate(c.width / 2, c.height / 2);
+      cx.rotate(-deg * Math.PI / 180);
+      cx.drawImage(tmp, -f.w / 2, -f.h / 2);
+      setFull({ data: cx.getImageData(0, 0, c.width, c.height).data, w: c.width, h: c.height });
+      hideBusy(); fit(); recompute(true);
+    }, 15);
+  }
+
+  /* ------------------------------ التصدير ------------------------------ */
+  function download(name, text, mime) {
+    const blob = new Blob([text], { type: mime || 'text/plain;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+  }
+
+  function stamp() {
+    const d = new Date();
+    const p = (n) => String(n).padStart(2, '0');
+    return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes());
+  }
+
+  function exportDxf() {
+    const layers = buildMm();
+    if (!layers.some(l => l.polylines.length)) return;
+    const dxf = core.dxfR12(layers, { units: 4 });
+    download('rasm-' + stamp() + '.dxf', dxf, 'application/dxf');
+  }
+
+  function exportSvg() {
+    const layers = buildMm();
+    if (!layers.some(l => l.polylines.length)) return;
+    const svg = core.svgExport(layers, { strokeWidth: 0.25 });
+    download('rasm-' + stamp() + '.svg', svg, 'image/svg+xml');
+  }
+
+  /* ------------------------------ ربط عناصر الواجهة ------------------------------ */
+  function bindSeg(id, key, cb) {
+    const box = $('#' + id);
+    box.addEventListener('click', (e) => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      $$('#' + id + ' button').forEach(x => x.classList.remove('on'));
+      b.classList.add('on');
+      cb(b.dataset.v);
+    });
+  }
+
+  bindSeg('segMode', 'mode', (v) => {
+    S.opts.mode = v;
+    $('#modeNote').textContent = v === 'outline'
+      ? 'حدود الشكل: يرسم حدود كل شكل مغلقة — مناسب للشعارات والأشكال الملوّنة والرسومات المليانة.'
+      : 'خط المنتصف: يقلّل سماكة الخط لخط واحد في المنتصف — مناسب للرسومات الهندسية بالقلم.';
+    recompute();
+  });
+
+  bindSeg('segScale', 'scale', (v) => {
+    S.scale.mode = v;
+    $('#boxSize').style.display = v === 'size' ? '' : 'none';
+    $('#boxPoints').style.display = v === 'points' ? '' : 'none';
+    $('#boxPx').style.display = v === 'px' ? '' : 'none';
+    updateStats(); render();
+  });
+
+  bindSeg('segFit', 'fit', (v) => { S.scale.fit = v; updateStats(); });
+
+  bindSeg('segThresh', 'th', (v) => {
+    S.opts.thresholdMode = v;
+    $('#boxAdaptive').style.display = v === 'adaptive' ? '' : 'none';
+    $('#boxGlobal').style.display = v === 'global' ? '' : 'none';
+    recompute();
+  });
+
+  $('#inW').addEventListener('input', (e) => { S.scale.targetW = e.target.value; updateStats(); });
+  $('#inH').addEventListener('input', (e) => { S.scale.targetH = e.target.value; updateStats(); });
+
+  $('#btnCalib').addEventListener('click', () => {
+    S.pick = 'calib'; S.picked = [];
+    collapsePanel();
+    hint('دوس على أول نقطة');
+    render();
+  });
+
+  $('#btnApplyReal').addEventListener('click', () => {
+    const mm = parseFloat($('#inReal').value);
+    if (!(mm > 0)) { alert('ادخل الطول الحقيقي بالمليمتر.'); return; }
+    if (!(S.scale.calibPx > 0)) { alert('دوس على نقطتين في الصورة الأول.'); return; }
+    S.scale.mmPerPx = mm / S.scale.calibPx;
+    S.scale.mode = 'points';
+    $$('#segScale button').forEach(b => b.classList.toggle('on', b.dataset.v === 'points'));
+    $('#boxSize').style.display = 'none';
+    $('#boxPoints').style.display = '';
+    $('#boxPx').style.display = 'none';
+    updateStats(); render();
+  });
+
+  const sliders = [
+    ['inK', 'kVal', 'k', (v) => v.toFixed(2)],
+    ['inWin', 'winVal', 'window', (v) => v],
+    ['inTh', 'thVal', 'threshold', (v) => v],
+    ['inSimp', 'simpVal', 'simplify', (v) => v.toFixed(1)],
+    ['inSmooth', 'smoothVal', 'smooth', (v) => v],
+    ['inArea', 'areaVal', 'minArea', (v) => v],
+    ['inDim', 'dimVal', 'maxDim', (v) => v]
+  ];
+  sliders.forEach(([id, lab, key, fmt]) => {
+    const el = $('#' + id);
+    el.addEventListener('input', () => {
+      const v = parseFloat(el.value);
+      S.opts[key] = v;
+      $('#' + lab).textContent = fmt(v);
+      if (key === 'maxDim') { rebuildWork(); fit(); recompute(true); }
+      else recompute();
+    });
+  });
+
+  const mmPx = $('#inMmPx');
+  mmPx.addEventListener('input', () => {
+    S.scale.mmPerPx = parseFloat(mmPx.value);
+    $('#mmPxVal').textContent = S.scale.mmPerPx;
+    updateStats();
+  });
+
+  $('#inInvert').addEventListener('change', (e) => { S.opts.invert = e.target.checked; recompute(); });
+  $('#inDenoise').addEventListener('change', (e) => { S.opts.denoise = e.target.checked; recompute(); });
+  $('#inColorLayers').addEventListener('change', (e) => {
+    S.opts.colorLayers = e.target.checked;
+    $('#boxColorK').style.display = e.target.checked ? '' : 'none';
+    recompute();
+  });
+  $('#inColorK').addEventListener('input', (e) => {
+    S.opts.colorK = parseInt(e.target.value, 10);
+    $('#colorKVal').textContent = S.opts.colorK;
+    recompute();
+  });
+
+  function collapsePanel() {
+    $$('#panel details').forEach(d => { d.open = false; });
+    requestAnimationFrame(() => setTimeout(() => { fit(); }, 120));
+  }
+
+  $('#btnCorners').addEventListener('click', () => {
+    S.pick = 'corners'; S.picked = [];
+    collapsePanel();
+    hint('دوس على الزاوية أعلى-يسار (1/4) — جوه حد الورقة بقليل');
+    render();
+  });
+
+  $('#btnCrop').addEventListener('click', () => {
+    showBusy('قصّ الحواف…');
+    setTimeout(() => {
+      const f = S.full;
+      const p = Math.round(Math.min(f.w, f.h) * 0.03);
+      const w = Math.max(8, f.w - 2 * p), h = Math.max(8, f.h - 2 * p);
+      const tmp = document.createElement('canvas');
+      tmp.width = f.w; tmp.height = f.h;
+      tmp.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(f.data), f.w, f.h), 0, 0);
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      c.getContext('2d').drawImage(tmp, p, p, w, h, 0, 0, w, h);
+      setFull({ data: c.getContext('2d').getImageData(0, 0, w, h).data, w, h });
+      hideBusy(); fit(); recompute(true);
+    }, 15);
+  });
+
+  $('#btnResetImg').addEventListener('click', () => {
+    if (!S.original) return;
+    setFull({ data: new Uint8ClampedArray(S.original.data), w: S.original.w, h: S.original.h });
+    fit(); recompute(true);
+    $('#cornerNote').textContent = 'رجعت الصورة الأصلية.';
+    $('#skewNote').textContent = '';
+  });
+
+  $('#btnRotL').addEventListener('click', () => rotate90(-1));
+  $('#btnRotR').addEventListener('click', () => rotate90(1));
+  $('#btnDeskew').addEventListener('click', deskew);
+
+  $('#btnZoomIn').addEventListener('click', () => zoomBy(1.35));
+  $('#btnZoomOut').addEventListener('click', () => zoomBy(1 / 1.35));
+  $('#btnFit').addEventListener('click', fit);
+
+  function zoomBy(k) {
+    const cw = stage.clientWidth, ch = stage.clientHeight;
+    const cx = cw / 2, cy = ch / 2;
+    const z = Math.max(0.02, Math.min(30, S.view.z * k));
+    const fx = (cx - S.view.ox) / S.view.z, fy = (cy - S.view.oy) / S.view.z;
+    S.view.z = z; S.view.ox = cx - fx * z; S.view.oy = cy - fy * z;
+    render();
+  }
+
+  $('#btnDxf').addEventListener('click', exportDxf);
+  $('#btnSvg').addEventListener('click', exportSvg);
+
+  $('#btnNew').addEventListener('click', () => {
+    S.full = null; S.work = null; S.layers = []; S.picked = []; S.pick = null;
+    $('#screenEdit').classList.remove('on');
+    $('#screenUpload').style.display = '';
+    $('#btnNew').style.display = 'none';
+    $('#stats').textContent = '—';
+    hint('');
+  });
+
+  // الرفع
+  $('#btnPick').addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); $('#fileInput').click(); });
+  $('#btnCam').addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); $('#camInput').click(); });
+  $('#drop').addEventListener('click', (e) => {
+    if (e.target.closest('button')) return;
+    $('#fileInput').click();
+  });
+  $('#fileInput').addEventListener('change', (e) => loadFile(e.target.files[0]));
+  $('#camInput').addEventListener('change', (e) => loadFile(e.target.files[0]));
+
+  ['dragenter', 'dragover'].forEach(ev => $('#drop').addEventListener(ev, (e) => {
+    e.preventDefault(); $('#drop').classList.add('over');
+  }));
+  ['dragleave', 'drop'].forEach(ev => $('#drop').addEventListener(ev, (e) => {
+    e.preventDefault(); $('#drop').classList.remove('over');
+  }));
+  $('#drop').addEventListener('drop', (e) => {
+    if (e.dataTransfer.files && e.dataTransfer.files[0]) loadFile(e.dataTransfer.files[0]);
+  });
+
+  // مساعدة
+  $('#btnHelp').addEventListener('click', () => {
+    $('#modalCard').innerHTML = `
+      <h3>إزاي تستخدم الموقع</h3>
+      <ul>
+        <li><b>١) ارفع الصورة</b> — صورة موبايل لورقة، أو سكرين شوت، أو رسمة. الصورة بتتحوّل على جهازك.</li>
+        <li><b>٢) صحّح الصورة</b> — «تحديد زوايا الورقة» لو الورقة مايلة، و«تصحيح الميل» لو الرسمة مايلة شوية.</li>
+        <li><b>٣) اختار طريقة التحويل</b> — «خط المنتصف» للرسومات الهندسية بالقلم، «حدود الشكل» للشعارات والأشكال المليانة.</li>
+        <li><b>٤) ظبّط العتبة</b> — قلّل الحساسية لو الخطوط باهتة، أو زوّدها لو الضوضاء كتير.</li>
+        <li><b>٥) ادخل المقاس</b> — العرض × الارتفاع بالمليمتر، أو دوس على نقطتين وادخل الطول الحقيقي.</li>
+        <li><b>٦) نزّل DXF</b> — يفتح في أوتوكاد وأي برنامج CAD (R12، الوحدة مليمتر).</li>
+      </ul>
+      <p>ملاحظة: كل الحسابات بتحصل داخل المتصفح، ومفيش أي صورة بتترفع لأي سيرفر.</p>
+      <button class="close primary" onclick="document.getElementById('modal').classList.remove('on')">تمام</button>`;
+    $('#modal').classList.add('on');
+  });
+  $('#modal').addEventListener('click', (e) => { if (e.target.id === 'modal') $('#modal').classList.remove('on'); });
+
+  window.addEventListener('resize', () => { if (S.view.fitted) fit(); else fit(); });
+  if (window.ResizeObserver) {
+    let rt = null;
+    new ResizeObserver(() => {
+      clearTimeout(rt);
+      rt = setTimeout(() => { if (S.work) fit(); }, 80);
+    }).observe(stage);
+  }
+
+  // Service Worker للتشغيل أوفلاين
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+  }
+
+  // للاختبار الآلي
+  window.__app = { S, core, loadFile, recompute, exportDxf, exportSvg, buildMm, setFull, openEditor, crop: () => $('#btnCrop').click() };
+})();
+
+</script>
+</body>
+</html>
