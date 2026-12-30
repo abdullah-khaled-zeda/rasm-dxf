@@ -3,7 +3,7 @@
    - الصفحة الرئيسية: الشبكة الأول (عشان التحديثات توصل)، والكاش وقت انقطاع النت.
    - باقي الملفات: الكاش الأول مع تحديث في الخلفية.
 */
-const VERSION = 'v4';
+const VERSION = 'v5';
 const CACHE = 'rasm-dxf-' + VERSION;
 const SHELL = [
   './', './index.html', './manifest.json',

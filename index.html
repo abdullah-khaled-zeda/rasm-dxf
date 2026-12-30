@@ -42,11 +42,20 @@ body { display: flex; flex-direction: column; height: 100dvh; overflow: hidden; 
 
 /* ---------------- header ---------------- */
 header {
-  display: flex; align-items: center; gap: 8px;
-  padding: 10px 12px; background: var(--panel);
+  display: flex; align-items: center; gap: 6px; flex-wrap: nowrap;
+  padding: 9px 10px; background: var(--panel);
   border-bottom: 1px solid var(--line); flex: 0 0 auto;
 }
-.brand { display: flex; align-items: baseline; gap: 8px; font-weight: 700; font-size: 17px; }
+header > button { flex: 0 0 auto; white-space: nowrap; padding: 8px 10px; font-size: 13px; min-height: 38px; }
+@media (max-width: 430px) {
+  header { gap: 4px; padding: 8px; }
+  .brand { font-size: 15px; gap: 5px; }
+  .brand span.mark { font-size: 11px; padding: 2px 5px; }
+  .brand small { display: none; }
+  header > button { padding: 8px 8px; font-size: 12.5px; }
+}
+.brand { display: flex; align-items: baseline; gap: 8px; font-weight: 700; font-size: 17px;
+  flex: 0 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .brand span.mark { color: var(--accent); font-size: 13px; font-weight: 600;
   background: rgba(61,220,151,.12); padding: 2px 7px; border-radius: 7px; }
 .brand small { color: var(--dim); font-weight: 400; font-size: 11px; }
@@ -189,9 +198,9 @@ input[type=number], input[type=text] {
 <header>
   <div class="brand">رسمة <span class="mark">← DXF</span> <small>v1.0</small></div>
   <div class="hdr-spacer"></div>
-  <button class="ghost" id="btnInstall" style="display:none" title="تثبيت التطبيق">⤓ ثبّت التطبيق</button>
+  <button class="ghost" id="btnInstall" style="display:none" title="هتفتح نافذة التثبيت بتاعة المتصفح">⤓ ثبّت التطبيق</button>
   <button class="icon ghost" id="btnHelp" title="مساعدة">؟</button>
-  <button class="ghost" id="btnNew" style="display:none">صورة جديدة</button>
+  <button class="ghost" id="btnNew" style="display:none">↺ ابدأ من جديد</button>
 </header>
 
 <!-- ============ شاشة الرفع ============ -->
@@ -1383,10 +1392,14 @@ input[type=number], input[type=text] {
   function scaleFactors(bw, bh) {
     const m = S.scale;
     if (m.mode === 'size') {
-      const W = parseFloat(m.targetW), H = parseFloat(m.targetH);
-      if (!(W > 0) || !(H > 0)) return { sx: m.mmPerPx, sy: m.mmPerPx, ok: false };
+      const W0 = parseFloat(m.targetW), H0 = parseFloat(m.targetH);
+      const hasW = W0 > 0, hasH = H0 > 0;
+      if (!hasW && !hasH) return { sx: m.mmPerPx, sy: m.mmPerPx, ok: false };
+      // لو اتكتب بعد واحد بس، نكمّل التاني من نسبة الصورة
+      const W = hasW ? W0 : H0 * (bw / Math.max(1e-6, bh));
+      const H = hasH ? H0 : W0 * (bh / Math.max(1e-6, bw));
       const sx = W / Math.max(1e-6, bw), sy = H / Math.max(1e-6, bh);
-      if (m.fit === 'uniform') {
+      if (m.fit === 'uniform' || !hasW || !hasH) {
         const s = Math.min(sx, sy);
         return { sx: s, sy: s, ok: true, target: { W, H } };
       }
@@ -1414,16 +1427,33 @@ input[type=number], input[type=text] {
     $('#stats').innerHTML =
       'خطوط: <b>' + n + '</b> · نقاط: <b>' + st.points + '</b><br>' +
       'المقاس: <span class="sz">' + st.width.toFixed(1) + ' × ' + st.height.toFixed(1) + ' مم</span>' +
-      ' · طول: ' + (st.length / 10).toFixed(1) + ' سم · ' + Math.round(S.ms) + ' ms';
+      ' · طول: ' + (st.length / 10).toFixed(1) + ' سم · ' + Math.round(S.ms) + ' ms' +
+      (saveLabel ? '<br><span class="sv">' + saveLabel + '</span>' : '');
     $('#btnDxf').disabled = n === 0;
     $('#btnSvg').disabled = n === 0;
 
-    // شارة المقاس
+    // شارة المقاس: بترمي المقاس النهائي الفعلي بعد الحساب، مش اللي اتكتب
     const m = S.scale;
+    const b = bboxOf(S.layers);
+    const W0 = parseFloat(m.targetW), H0 = parseFloat(m.targetH);
     let badge = '—';
     if (m.mode === 'size') {
-      const W = parseFloat(m.targetW), H = parseFloat(m.targetH);
-      badge = (W > 0 && H > 0) ? (W + ' × ' + H + ' مم') : 'غير محدد';
+      if ((W0 > 0 || H0 > 0) && b.w > 1 && b.h > 1) {
+        badge = st.width.toFixed(1) + ' × ' + st.height.toFixed(1) + ' مم';
+        // لو اتكتب بعد واحد بس: نكمّل التاني من نسبة الصورة ونعرضه في خانته
+        const ae = document.activeElement;
+        if (W0 > 0 && !(H0 > 0) && ae !== $('#inH')) {
+          const hv = (W0 * b.h / b.w).toFixed(1);
+          $('#inH').value = hv;
+          S.scale.targetH = hv;
+        } else if (H0 > 0 && !(W0 > 0) && ae !== $('#inW')) {
+          const wv = (H0 * b.w / b.h).toFixed(1);
+          $('#inW').value = wv;
+          S.scale.targetW = wv;
+        }
+      } else {
+        badge = 'غير محدد';
+      }
     } else if (m.mode === 'points') {
       badge = m.calibPx > 0 ? 'مقيس بنقطتين' : 'لسه مقاسش';
     } else {
@@ -1431,20 +1461,25 @@ input[type=number], input[type=text] {
     }
     $('#scaleBadge').textContent = badge;
 
-    // تحذير النسبة
-    const b = bboxOf(S.layers);
+    // تحذير النسبة (بيفضل جنب الشارة)
     const note = $('#aspectNote');
-    if (m.mode === 'size' && parseFloat(m.targetW) > 0 && parseFloat(m.targetH) > 0 && b.w > 1 && b.h > 1) {
-      const want = parseFloat(m.targetW) / parseFloat(m.targetH);
+    const wNow = parseFloat(m.targetW), hNow = parseFloat(m.targetH);
+    if (m.mode === 'size' && wNow > 0 && hNow > 0 && b.w > 1 && b.h > 1) {
+      const want = wNow / hNow;
       const have = b.w / b.h;
       const diff = Math.abs(want / have - 1);
       if (diff > 0.03) {
         note.style.display = '';
         note.className = 'note warn';
         note.textContent = 'نسبة الرسمة (' + have.toFixed(2) + ':1) مختلفة عن النسبة اللي دخلتها (' +
-          want.toFixed(2) + ':1) بنسبة ' + Math.round(diff * 100) + '٪. اختار: مطّها للنسبة، أو حافظ على نسبة الصورة.';
+          want.toFixed(2) + ':1) بنسبة ' + Math.round(diff * 100) + '٪. المقاس النهائي: ' +
+          st.width.toFixed(1) + ' × ' + st.height.toFixed(1) + ' مم. اختار: مطّها للنسبة، أو حافظ على نسبة الصورة.';
       } else { note.style.display = 'none'; }
     } else { note.style.display = 'none'; }
+
+    dirty = true;
+    paintSaveState();
+    scheduleSave();
   }
 
   /* ------------------------------ الرسم ------------------------------ */
@@ -1697,6 +1732,7 @@ input[type=number], input[type=text] {
     if (!layers.some(l => l.polylines.length)) return;
     const dxf = core.dxfR12(layers, { units: 4 });
     download('rasm-' + stamp() + '.dxf', dxf, 'application/dxf');
+    dirty = false; paintSaveState();
   }
 
   function exportSvg() {
@@ -1704,6 +1740,7 @@ input[type=number], input[type=text] {
     if (!layers.some(l => l.polylines.length)) return;
     const svg = core.svgExport(layers, { strokeWidth: 0.25 });
     download('rasm-' + stamp() + '.svg', svg, 'image/svg+xml');
+    dirty = false; paintSaveState();
   }
 
   /* ------------------------------ ربط عناصر الواجهة ------------------------------ */
@@ -1862,14 +1899,7 @@ input[type=number], input[type=text] {
   $('#btnDxf').addEventListener('click', exportDxf);
   $('#btnSvg').addEventListener('click', exportSvg);
 
-  $('#btnNew').addEventListener('click', () => {
-    S.full = null; S.work = null; S.layers = []; S.picked = []; S.pick = null;
-    $('#screenEdit').classList.remove('on');
-    $('#screenUpload').style.display = '';
-    $('#btnNew').style.display = 'none';
-    $('#stats').textContent = '—';
-    hint('');
-  });
+  $('#btnNew').addEventListener('click', () => { startOver(); });
 
   // الرفع
   $('#btnPick').addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); $('#fileInput').click(); });
@@ -1904,6 +1934,7 @@ input[type=number], input[type=text] {
         <li><b>٦) نزّل DXF</b> — يفتح في أوتوكاد وأي برنامج CAD (R12، الوحدة مليمتر).</li>
       </ul>
       <p>ملاحظة: كل الحسابات بتحصل داخل المتصفح، ومفيش أي صورة بتترفع لأي سيرفر.</p>
+      <p>زرار «ثبّت التطبيق» بيفتح نافذة التثبيت بتاعة المتصفح. وشغلك بيتحفظ تلقائيًا على جهازك، فلو قفلت الصفحة ورجعت هتلاقيه زي ما سيبته.</p>
       <button class="close primary" onclick="document.getElementById('modal').classList.remove('on')">تمام</button>`;
     $('#modal').classList.add('on');
   });
@@ -1954,8 +1985,157 @@ input[type=number], input[type=text] {
     window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
   }
 
+  /* ---------------------- حفظ تلقائي (IndexedDB) ---------------------- */
+  const DB_NAME = 'rasm-dxf', DB_STORE = 'work', DB_KEY = 'current';
+  let dbp = null, saveTimer = null, dirty = false, saveLabel = '';
+
+  function openDb() {
+    if (dbp) return dbp;
+    dbp = new Promise((res, rej) => {
+      if (!('indexedDB' in window)) return rej(new Error('no indexedDB'));
+      const r = indexedDB.open(DB_NAME, 1);
+      r.onupgradeneeded = () => {
+        const db = r.result;
+        if (!db.objectStoreNames.contains(DB_STORE)) db.createObjectStore(DB_STORE);
+      };
+      r.onsuccess = () => res(r.result);
+      r.onerror = () => rej(r.error);
+    });
+    return dbp;
+  }
+  function idb(mode, fn) {
+    return openDb().then(db => new Promise((res, rej) => {
+      const tx = db.transaction(DB_STORE, mode);
+      const req = fn(tx.objectStore(DB_STORE));
+      tx.oncomplete = () => res(req && req.result);
+      tx.onerror = () => rej(tx.error);
+      tx.onabort = () => rej(tx.error);
+    }));
+  }
+  const idbGet = () => idb('readonly', st => st.get(DB_KEY));
+  const idbPut = v => idb('readwrite', st => st.put(v, DB_KEY));
+  const idbDel = () => idb('readwrite', st => st.delete(DB_KEY));
+
+  function paintSaveState() {
+    const el = document.querySelector('#stats .sv');
+    if (el) el.textContent = saveLabel;
+  }
+
+  function fullToBlob(f, type) {
+    if (!f) return Promise.resolve(null);
+    const c = document.createElement('canvas');
+    c.width = f.w; c.height = f.h;
+    c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(f.data), f.w, f.h), 0, 0);
+    return new Promise(res => c.toBlob(b => res(b), type || 'image/png', 0.92));
+  }
+
+  function scheduleSave() {
+    if (!S.full) return;
+    clearTimeout(saveTimer);
+    saveLabel = 'بيتحفظ…';
+    paintSaveState();
+    saveTimer = setTimeout(saveNow, 700);
+  }
+
+  async function saveNow() {
+    if (!S.full) return;
+    try {
+      const cur = await fullToBlob(S.full, 'image/png');
+      const orig = S.original ? await fullToBlob(S.original, 'image/jpeg') : null;
+      await idbPut({
+        img: cur, orig: orig,
+        scale: JSON.parse(JSON.stringify(S.scale)),
+        opts: JSON.parse(JSON.stringify(S.opts)),
+        ts: Date.now()
+      });
+      saveLabel = 'محفوظ على جهازك ✓';
+      paintSaveState();
+    } catch (e) {
+      saveLabel = 'الحفظ التلقائي مش شغال على المتصفح ده';
+      paintSaveState();
+      console.warn(e);
+    }
+  }
+
+  function syncUI() {
+    $$('#segScale button').forEach(b => b.classList.toggle('on', b.dataset.v === S.scale.mode));
+    $('#boxSize').style.display = S.scale.mode === 'size' ? '' : 'none';
+    $('#boxPoints').style.display = S.scale.mode === 'points' ? '' : 'none';
+    $('#boxPx').style.display = S.scale.mode === 'px' ? '' : 'none';
+    $$('#segFit button').forEach(b => b.classList.toggle('on', b.dataset.v === S.scale.fit));
+    $('#inW').value = S.scale.targetW || '';
+    $('#inH').value = S.scale.targetH || '';
+    $('#inMmPx').value = S.scale.mmPerPx;
+    $('#mmPxVal').textContent = S.scale.mmPerPx;
+    $$('#segMode button').forEach(b => b.classList.toggle('on', b.dataset.v === S.opts.mode));
+    $$('#segThresh button').forEach(b => b.classList.toggle('on', b.dataset.v === S.opts.thresholdMode));
+    $('#boxAdaptive').style.display = S.opts.thresholdMode === 'adaptive' ? '' : 'none';
+    $('#boxGlobal').style.display = S.opts.thresholdMode === 'global' ? '' : 'none';
+    sliders.forEach(([id, lab, key, fmt]) => {
+      const el = $('#' + id);
+      if (el) { el.value = S.opts[key]; $('#' + lab).textContent = fmt(S.opts[key]); }
+    });
+    $('#inInvert').checked = !!S.opts.invert;
+    $('#inDenoise').checked = !!S.opts.denoise;
+    $('#inColorLayers').checked = !!S.opts.colorLayers;
+  }
+
+  async function restoreSaved() {
+    let rec = null;
+    try { rec = await idbGet(); } catch (e) { return false; }
+    if (!rec || !rec.img) return false;
+    try {
+      const bmp = await createImageBitmap(rec.img);
+      const id = imageDataFromSource(bmp, bmp.width, bmp.height);
+      S.original = { data: new Uint8ClampedArray(id.data), w: id.w, h: id.h };
+      if (rec.orig) {
+        try {
+          const b2 = await createImageBitmap(rec.orig);
+          const o = imageDataFromSource(b2, b2.width, b2.height);
+          S.original = { data: new Uint8ClampedArray(o.data), w: o.w, h: o.h };
+        } catch (e2) {}
+      }
+      if (rec.scale) Object.assign(S.scale, rec.scale);
+      if (rec.opts) Object.assign(S.opts, rec.opts);
+      syncUI();
+      setFull(id);
+      openEditor();
+      hint('رجّعت شغلك اللي كان محفوظ — دوس «ابدأ من جديد» لو عايز تبدأ على نضيف.');
+      setTimeout(() => hint(''), 7000);
+      return true;
+    } catch (e) {
+      console.warn(e);
+      return false;
+    }
+  }
+
+  async function startOver() {
+    if (S.full && !confirm('تبدأ من جديد؟ الشغل اللي على الشاشة هيتشال.')) return;
+    clearTimeout(saveTimer);
+    try { await idbDel(); } catch (e) {}
+    S.full = null; S.work = null; S.workCanvas = null; S.layers = [];
+    S.picked = []; S.pick = null; S.original = null; S.ms = 0;
+    S.scale.targetW = ''; S.scale.targetH = ''; S.scale.calibPx = 0;
+    dirty = false; saveLabel = '';
+    $('#inW').value = ''; $('#inH').value = '';
+    $('#screenEdit').classList.remove('on');
+    $('#screenUpload').style.display = '';
+    $('#btnNew').style.display = 'none';
+    $('#stats').textContent = '—';
+    $('#scaleBadge').textContent = '—';
+    $('#aspectNote').style.display = 'none';
+    $('#skewNote').textContent = '';
+    hint('');
+  }
+
+  window.addEventListener('beforeunload', (e) => {
+    if (S.full && dirty) { e.preventDefault(); e.returnValue = ''; return ''; }
+  });
+
+  restoreSaved();
+
   // للاختبار الآلي
-  window.__app = { S, core, loadFile, recompute, exportDxf, exportSvg, buildMm, setFull, openEditor, crop: () => $('#btnCrop').click() };
+  window.__app = { S, core, loadFile, recompute, exportDxf, exportSvg, buildMm, setFull, openEditor, startOver, restoreSaved, saveNow, crop: () => $('#btnCrop').click() };
 })();
 
 </script>
