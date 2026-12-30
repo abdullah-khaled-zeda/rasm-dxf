@@ -4,11 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0b0d12">
+<meta name="color-scheme" content="dark">
 <title>رسمة ← DXF | تحويل الصور والرسومات إلى أوتوكاد</title>
 <meta name="description" content="حوّل صورة أو رسمة إلى ملف DXF يفتح في أوتوكاد، داخل المتصفح بدون رفع الصور لأي سيرفر.">
+<!-- تثبيت كتطبيق -->
 <link rel="manifest" href="manifest.json">
-<link rel="icon" href="icon-192.png">
-<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="رسمة DXF">
+<meta name="application-name" content="رسمة DXF">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
+<link rel="apple-touch-icon" sizes="192x192" href="icon-192.png">
 <style>
 :root {
   --bg: #0b0d12;
@@ -181,6 +189,7 @@ input[type=number], input[type=text] {
 <header>
   <div class="brand">رسمة <span class="mark">← DXF</span> <small>v1.0</small></div>
   <div class="hdr-spacer"></div>
+  <button class="ghost" id="btnInstall" style="display:none" title="تثبيت التطبيق">⤓ ثبّت التطبيق</button>
   <button class="icon ghost" id="btnHelp" title="مساعدة">؟</button>
   <button class="ghost" id="btnNew" style="display:none">صورة جديدة</button>
 </header>
@@ -1906,6 +1915,33 @@ input[type=number], input[type=text] {
       clearTimeout(rt);
       rt = setTimeout(() => { if (S.work) fit(); }, 80);
     }).observe(stage);
+  }
+
+  // تثبيت التطبيق (PWA)
+  let deferredPrompt = null;
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    const b = $('#btnInstall');
+    if (b) b.style.display = '';
+  });
+  window.addEventListener('appinstalled', () => {
+    const b = $('#btnInstall');
+    if (b) b.style.display = 'none';
+    deferredPrompt = null;
+  });
+  const btnInstall = $('#btnInstall');
+  if (btnInstall) {
+    btnInstall.addEventListener('click', async () => {
+      if (!deferredPrompt) {
+        alert('لتثبيت التطبيق: من قائمة كروم اختار «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».');
+        return;
+      }
+      deferredPrompt.prompt();
+      try { await deferredPrompt.userChoice; } catch (e) {}
+      deferredPrompt = null;
+      btnInstall.style.display = 'none';
+    });
   }
 
   // Service Worker للتشغيل أوفلاين
