@@ -1268,8 +1268,9 @@ input[type=number], input[type=text] {
   async function loadPdf(file) {
     showBusy('جارٍ فتح ملف PDF…');
     try {
-      const mod = await import('https://cdn.jsdelivr.net/npm/pdfjs-dist@4.6.82/build/pdf.min.mjs');
-      mod.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.6.82/build/pdf.worker.min.mjs';
+      // قارئ PDF محلي (مش CDN) — عشان يشتغل أوفلاين بعد التثبيت
+      const mod = await import('./pdf.min.mjs');
+      mod.GlobalWorkerOptions.workerSrc = './pdf.worker.min.mjs';
       const buf = await file.arrayBuffer();
       const pdf = await mod.getDocument({ data: buf }).promise;
       const page = await pdf.getPage(1);
@@ -1282,7 +1283,7 @@ input[type=number], input[type=text] {
       setFull(id);
       openEditor();
     } catch (e) {
-      alert('قراءة PDF محتاجة إنترنت أول مرة (لتحميل قارئ PDF). افتح النت وجرّب تاني، أو حوّل الصفحة لصورة.');
+      alert('مش قادر أقرا ملف PDF ده. جرّب تحوّل الصفحة لصورة، أو تأكد إن الملف سليم.');
       console.error(e);
     } finally {
       hideBusy();

@@ -3,9 +3,14 @@
    - الصفحة الرئيسية: الشبكة الأول (عشان التحديثات توصل)، والكاش وقت انقطاع النت.
    - باقي الملفات: الكاش الأول مع تحديث في الخلفية.
 */
-const VERSION = 'v3';
+const VERSION = 'v4';
 const CACHE = 'rasm-dxf-' + VERSION;
-const SHELL = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
+const SHELL = [
+  './', './index.html', './manifest.json',
+  './icon-192.png', './icon-512.png', './icon-maskable-512.png',
+  // قارئ PDF محلي (تخزينه معناه إن تحويل PDF يشتغل أوفلاين من أول مرة)
+  './pdf.min.mjs', './pdf.worker.min.mjs'
+];
 
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
