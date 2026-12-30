@@ -1919,11 +1919,14 @@ input[type=number], input[type=text] {
 
   // تثبيت التطبيق (PWA)
   let deferredPrompt = null;
+  const isStandalone = () =>
+    (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
+    window.navigator.standalone === true;
   window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault();
     deferredPrompt = e;
     const b = $('#btnInstall');
-    if (b) b.style.display = '';
+    if (b && !isStandalone()) b.style.display = '';
   });
   window.addEventListener('appinstalled', () => {
     const b = $('#btnInstall');
@@ -1931,6 +1934,7 @@ input[type=number], input[type=text] {
     deferredPrompt = null;
   });
   const btnInstall = $('#btnInstall');
+  if (btnInstall && isStandalone()) btnInstall.style.display = 'none';
   if (btnInstall) {
     btnInstall.addEventListener('click', async () => {
       if (!deferredPrompt) {
