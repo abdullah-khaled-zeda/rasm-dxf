@@ -1051,50 +1051,48 @@ input[type=number], input[type=text] {
   /* الميل: تدوير تلقائي حسب أفضل محاذاة للخطوط                          */
   /* ------------------------------------------------------------------ */
   function estimateSkew(mask, w, h) {
-    // نُصغّر لأداء أفضل
-    const scale = Math.min(1, 500 / Math.max(w, h));
+    // تقدير الميل: نُصغّر ثم نجرّب زوايا ونختار اللي تخلّي الخطوط متجمّعة في صفوف
+    const scale = Math.min(1, 400 / Math.max(w, h));
     const sw = Math.max(8, Math.round(w * scale)), sh = Math.max(8, Math.round(h * scale));
-    const small = new Uint8Array(sw * sh);
+    const pts = [];
     for (let y = 0; y < sh; y++) {
+      const sy = Math.min(h - 1, Math.round(y / scale)) * w;
       for (let x = 0; x < sw; x++) {
-        small[y * sw + x] = mask[Math.min(h - 1, Math.round(y / scale)) * w + Math.min(w - 1, Math.round(x / scale))];
+        if (mask[sy + Math.min(w - 1, Math.round(x / scale))]) pts.push([x - sw / 2, y - sh / 2]);
       }
     }
+    if (pts.length < 20) return 0;
+    const ys = new Float64Array(pts.length);
     let best = 0, bestScore = -1;
-    for (let deg = -20; deg <= 20; deg += 0.5) {
+    for (let deg = -15; deg <= 15; deg += 0.25) {
       const a = deg * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a);
-      const prof = new Float64Array(sh);
-      for (let y = 0; y < sh; y++) {
-        for (let x = 0; x < sw; x++) {
-          if (!small[y * sw + x]) continue;
-          const yy = Math.round(-x * sa + y * ca + sh);
-          if (yy >= 0 && yy < sh) prof[yy] += 1;
-        }
+      let mn = 1e9, mx = -1e9;
+      for (let i = 0; i < pts.length; i++) {
+        const v = -pts[i][0] * sa + pts[i][1] * ca;
+        ys[i] = v; if (v < mn) mn = v; if (v > mx) mx = v;
       }
-      let mean = 0;
-      for (let i = 0; i < sh; i++) mean += prof[i];
-      mean /= sh;
-      let v = 0;
-      for (let i = 0; i < sh; i++) v += (prof[i] - mean) * (prof[i] - mean);
-      if (v > bestScore) { bestScore = v; best = deg; }
+      const nb = Math.max(2, Math.round(mx - mn) + 1);
+      const bins = new Float64Array(nb);
+      for (let i = 0; i < ys.length; i++) bins[Math.min(nb - 1, Math.round(ys[i] - mn))]++;
+      let s2 = 0;
+      for (let i = 0; i < nb; i++) s2 += bins[i] * bins[i];
+      const score = s2 / pts.length;
+      if (score > bestScore) { bestScore = score; best = deg; }
     }
     return best;
   }
-
 
   /* ------------------------------------------------------------------ */
   /* طبقات حسب اللون: تجميع ألوان ثم قناع لكل لون                        */
   /* ------------------------------------------------------------------ */
   function colorSegments(rgba, w, h, k) {
     k = Math.max(2, Math.min(6, k || 4));
-    // عيّنة من البكسلات
     const step = Math.max(1, Math.floor((w * h) / 4000));
     const samples = [];
     for (let i = 0; i < w * h; i += step) {
       const p = i * 4;
       samples.push([rgba[p], rgba[p + 1], rgba[p + 2]]);
     }
-    // بذور مبدئية موزّعة
     let centers = [];
     for (let c = 0; c < k; c++) centers.push(samples[Math.floor((c + 0.5) * samples.length / k)].slice());
     for (let it = 0; it < 10; it++) {
@@ -1126,11 +1124,10 @@ input[type=number], input[type=text] {
     const total = w * h;
     const out = [];
     for (let c = 0; c < k; c++) {
-      if (counts[c] / total > 0.85) continue; // خلفية
+      if (counts[c] / total > 0.85) continue;
       const [r, g, b] = centers[c].map(v => Math.round(v));
       out.push({ mask: masks[c], rgb: [r, g, b], share: counts[c] / total });
     }
-    // الأسود/الغامق أولًا
     out.sort((a, b) => (a.rgb[0] + a.rgb[1] + a.rgb[2]) - (b.rgb[0] + b.rgb[1] + b.rgb[2]));
     return out;
   }
@@ -1138,11 +1135,11 @@ input[type=number], input[type=text] {
   function aciFor(rgb) {
     const [r, g, b] = rgb;
     const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
-    if (mx < 70) return 7;              // أسود -> أبيض في الخلفية السوداء
+    if (mx < 70) return 7;
     if (mx - mn < 40) return mx > 200 ? 9 : 8;
-    if (r === mx && g >= b) return g > r * 0.7 ? 2 : 1;   // أصفر/أحمر
-    if (g === mx) return 3;             // أخضر
-    if (b === mx) return 5;             // أزرق
+    if (r === mx && g >= b) return g > r * 0.7 ? 2 : 1;
+    if (g === mx) return 3;
+    if (b === mx) return 5;
     return 6;
   }
 
